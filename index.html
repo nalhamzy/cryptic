@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptic Daily</title>
+<meta name="description" content="One elegant daily cryptic crossword with a built-in coach that teaches you cryptics from zero.">
+<style>
+  :root { --ink:#181710; --paper:#F7F3EB; --accent:#942A3C; --gold:#F5B942; --cell:#CFE3FF; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#F2F1EC; --paper:#111318; } }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:48px 20px 64px; }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:44px; line-height:1.1; margin:0 0 12px }
+  h2 { font-family: Georgia, serif; font-size:26px; margin:40px 0 8px }
+  .lead { font-size:20px; opacity:.85 }
+  .grid { display:grid; grid-template-columns:repeat(5,44px); gap:4px; background:var(--ink); padding:4px; border-radius:10px; width:max-content; margin:28px 0 }
+  .grid div { width:44px; height:44px; background:#fff; border-radius:4px; display:flex; align-items:center; justify-content:center; font-weight:700; color:#181710; font-size:20px }
+  .grid .b { background:var(--ink) } .grid .a { background:var(--cell) } .grid .h { background:#FFD66B }
+  .clue { background:rgba(79,70,229,.08); border-left:4px solid var(--accent); padding:12px 16px; border-radius:8px; margin:16px 0 }
+  .def { color:var(--accent); font-weight:700; text-decoration:underline }
+  .fod { background:var(--cell); color:#181710; padding:0 4px; border-radius:4px; font-weight:600 }
+  .ind { background:#FFD66B; color:#181710; padding:0 4px; border-radius:4px; font-style:italic; font-weight:600 }
+  .btn { display:inline-block; background:var(--accent); color:#fff; padding:14px 22px; border-radius:12px; font-weight:700; text-decoration:none; margin:8px 8px 0 0 }
+  .muted { opacity:.6; font-size:14px }
+  ul { padding-left:20px }
+  footer { margin-top:56px; font-size:14px; opacity:.7 }
+  footer a { color:inherit }
+</style>
+</head>
+<body>
+<main>
+  <h1>Cryptic Daily</h1>
+  <p class="lead">One elegant daily cryptic crossword — with a coach that explains any clue, step by step, and teaches you cryptics from zero.</p>
+
+  <div class="grid" aria-hidden="true">
+    <div>B</div><div>E</div><div>A</div><div>C</div><div>H</div>
+    <div>E</div><div class="b"></div><div>B</div><div class="b"></div><div>O</div>
+    <div class="a">G</div><div class="a">R</div><div class="h">O</div><div class="a">U</div><div class="a">P</div>
+    <div>U</div><div class="b"></div><div>U</div><div class="b"></div><div>E</div>
+    <div>N</div><div>O</div><div>T</div><div>E</div><div>D</div>
+  </div>
+
+  <div class="clue">
+    <strong>4 Across</strong> — <span class="fod">Our GP</span> <span class="ind">reorganised</span> <span class="def">the band</span> (5)<br>
+    <span class="muted">The definition is “the band”. “reorganised” says: rearrange the letters of OUR GP. → GROUP.</span>
+  </div>
+
+  <h2>Why people stick with it</h2>
+  <ul>
+    <li><strong>Start with one clue.</strong> Build up to a 5×5 mini with six clues. Crossing letters help you find your next answer.</li>
+    <li><strong>A coach, not an answer key.</strong> Four graduated hints: what kind of clue is this → where is the definition → how the wordplay works → the full explanation.</li>
+    <li><strong>Learn from zero.</strong> Eleven short lessons — anagrams, hidden words, charades, containers, reversals, deletions, double definitions, homophones, &amp;lit — each with worked examples and practice clues.</li>
+    <li><strong>Learn at your pace.</strong> Level-matched puzzle picks, worked explanations and an offline library of 300 minis.</li>
+    <li><strong>A daily habit, without ads.</strong> Today's mini, the daily clue, every coach hint and the first five lessons are free. Pro opens the full library with unlimited replays, all eleven lessons and the full reference.</li>
+  </ul>
+
+  <p class="muted">Coming to iPhone and Android. Download links will appear here when the app is available.</p>
+
+  <footer>
+    <a href="privacy.html">Privacy</a> · <a href="support.html">Support</a> · © Ideal Intelligence
+  </footer>
+</main>
+</body>
+</html>

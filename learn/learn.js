@@ -1,0 +1,47 @@
+// Practice clues: check an answer, or take one hint at a time. Nothing leaves the page.
+(function () {
+  'use strict';
+  var clean = function (s) { return (s || '').toUpperCase().replace(/[^A-Z]/g, ''); };
+  Array.prototype.forEach.call(document.querySelectorAll('.clue.try'), function (fig) {
+    var answer = fig.getAttribute('data-a');
+    var input = fig.querySelector('input'), msg = fig.querySelector('.msg');
+    var steps = Array.prototype.slice.call(fig.querySelectorAll('.steps li'));
+    var ans = fig.querySelector('.ans');
+    var shown = 0;
+    var finish = function (text) {
+      fig.classList.add('solved', 'show-def');
+      steps.forEach(function (li) { li.classList.add('on'); });
+      ans.hidden = false;
+      msg.textContent = text;
+      msg.className = 'msg ok';
+    };
+    fig.querySelector('form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var got = clean(input.value);
+      if (!got) return;
+      if (got === answer) { finish('Yes! That’s it.'); return; }
+      msg.className = 'msg';
+      msg.textContent = got.length !== answer.length
+        ? 'Not quite: the answer has ' + answer.length + ' letters.'
+        : 'Not quite. Try a hint.';
+    });
+    fig.querySelector('.hints').addEventListener('click', function (e) {
+      var h = e.target.getAttribute && e.target.getAttribute('data-h');
+      if (!h) return;
+      if (h === 'def') { fig.classList.add('show-def'); return; }
+      if (h === 'all') { finish(''); return; }
+      fig.classList.add('show-def');
+      // The last step usually spells out the answer, so stop one short of it.
+      if (shown < steps.length - 1) { steps[shown].classList.add('on'); shown++; }
+      else { msg.className = 'msg'; msg.textContent = 'That’s every hint before the answer.'; }
+    });
+  });
+  var q = document.getElementById('q');
+  if (q) {
+    var rows = Array.prototype.slice.call(document.querySelectorAll('#abbr tbody tr'));
+    q.addEventListener('input', function () {
+      var v = q.value.trim().toLowerCase();
+      rows.forEach(function (r) { r.hidden = v && r.textContent.toLowerCase().indexOf(v) === -1; });
+    });
+  }
+})();

@@ -162,7 +162,7 @@ def page(path, title, desc, body, campaign):
 </head>
 <body>
 <header class="top"><a class="brand" href="{up}">Cryptic Daily</a>
-<nav><a href="{up}learn/">Learn</a><a href="{up}learn/abbreviations/">Abbreviations</a></nav></header>
+<nav><a href="{up}daily/">Daily clue</a><a href="{up}learn/">Learn</a><a href="{up}learn/abbreviations/">Abbreviations</a></nav></header>
 <main>
 {body}
 </main>

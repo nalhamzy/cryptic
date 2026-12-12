@@ -141,10 +141,28 @@ def course_nav(current):
     return '<nav class="course" aria-label="Lessons"><ol>' + "".join(items) + "</ol></nav>"
 
 
-def page(path, title, desc, body, campaign):
+GUIDE_LINKS = [("learn/glossary/", "Glossary of cryptic crossword terms"),
+               ("learn/find-the-definition/", "How to find the definition in a cryptic clue"),
+               ("learn/mini-cryptic-crossword/", "How to solve a 5×5 mini cryptic crossword"),
+               ("learn/abbreviations/", "Cryptic crossword abbreviations: the 80 you will meet most")]
+
+
+def more_guides(current):
+    items = "".join(f'<li><a href="{{up}}{p}">{esc(t)}</a></li>' for p, t in GUIDE_LINKS if p != current)
+    return f'<nav class="guides" aria-label="More free guides"><h2>More free guides</h2><ul>{items}</ul></nav>'
+
+
+
+def page(path, title, desc, body, campaign, ld=None):
+    if ld:  # new guide pages: keep the snippet whole
+        assert len(title) <= 60 and len(desc) <= 155, (path, len(title), len(desc))
     depth = path.count("/")
     up = "../" * depth
     canon = BASE + path
+    ld_tag = ""
+    if ld:
+        ld_tag = ('<script type="application/ld+json">'
+                  + json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") + "</script>\n")
     doc = f"""<!doctype html>
 <html lang="en-GB">
 <head>
@@ -159,7 +177,7 @@ def page(path, title, desc, body, campaign):
 <meta property="og:type" content="article">
 <link rel="stylesheet" href="{up}learn/learn.css">
 <link rel="icon" href="{up}icon.png">
-</head>
+{ld_tag}</head>
 <body>
 <header class="top"><a class="brand" href="{up}">Cryptic Daily</a>
 <nav><a href="{up}daily/">Daily clue</a><a href="{up}learn/">Learn</a><a href="{up}learn/abbreviations/">Abbreviations</a></nav></header>
@@ -211,6 +229,7 @@ for lid, (slug, title, desc) in PAGES.items():
     if lid == "l01":
         parts.append("<h2>The kinds of clue</h2><p>Most clues use one of a handful of tricks. "
                      "Lessons 1 to 5 are free here and in the app; lessons 6 to 11 are in the app.</p>")
+    parts.append(more_guides("learn/" + slug))
     parts.append(course_nav(lid))
     nxt = {"l01": "l02", "l02": "l03", "l03": "l04", "l04": "l05"}.get(lid)
     if nxt:
@@ -263,13 +282,344 @@ our {con.execute('select count(*) from clues').fetchone()[0]:,} checked clues.</
 <tbody>{rows}</tbody></table></div>
 <p class="small">{FREE_ABBR} of {total_abbr:,}. The full list is searchable in the app.</p>
 {app_card("abbreviations")}
-<h2>Signpost words</h2>
+<h2 id="signposts">Signpost words</h2>
 <p>A signpost (setters say <em>indicator</em>) names the trick. Here are {FREE_IND} for each.</p>
 {"".join(ind_blocks)}
+{more_guides("learn/abbreviations/")}
 <p class="next"><a class="btn ghost" href="{{up}}learn/">Start the free lessons →</a></p>"""
 built.append(page("learn/abbreviations/", abbr_title, abbr_desc, abbr_body, "abbreviations"))
 
-urls = ["", "learn/"] + [b for b in built if b != "learn/"]
+# ---------------------------------------------------------------------------------------
+# Free guide pages (2026-12-12): glossary, finding the definition, the 5x5 mini.
+# Only free material: clues from lessons 1-5 (already on the lesson pages), signposts from
+# the free 12 per trick, and counts from the pack. Paid tricks (lessons 6-11) get a plain
+# definition and a letter-level illustration, never a lesson clue.
+# ---------------------------------------------------------------------------------------
+FREE_CLUES = set()
+for _lid in PAGES:
+    FREE_CLUES |= set(json.loads(lessons[_lid]["example_clue_ids"])) | set(json.loads(lessons[_lid]["practice_clue_ids"]))
+FREE_SIGNS = {t: set(indicators(t)[0]) for t in TRICK_NAMES}
+for _t in ["anagram", "hidden", "container", "reversal", "homophone", "initials", "finals", "behead", "curtail",
+           "alternate_odd"]:
+    FREE_SIGNS[_t] = FREE_SIGNS[_t] | {w.strip("*,.… ").lower() for span in re.findall(r"(?<!\*)\*([^*\n]+)\*(?!\*)", "".join(
+        lessons[l]["body_md"] for l in PAGES)) for w in span.split(",")}
+
+
+def sign(trick, *words):
+    """Signpost words quoted in a guide must already be free (lesson 1-5 text or the free 12)."""
+    for w in words:
+        assert w in FREE_SIGNS[trick], (trick, w)
+    return ", ".join(f"<em>{esc(w)}</em>" for w in words)
+
+
+def clue_row(cid):
+    assert cid in FREE_CLUES, cid
+    return con.execute("select * from clues where id=?", (cid,)).fetchone()
+
+
+def quote(cid):
+    r = clue_row(cid)
+    return f'<em>{esc(r["clue"])} ({esc(r["enumeration"].strip("()"))})</em>'
+
+
+def crumbs(path, name):
+    return {"@type": "BreadcrumbList", "itemListElement": [
+        {"@type": "ListItem", "position": 1, "name": "Cryptic Daily", "item": BASE},
+        {"@type": "ListItem", "position": 2, "name": "Learn", "item": BASE + "learn/"},
+        {"@type": "ListItem", "position": 3, "name": name, "item": BASE + path}]}
+
+
+def article(path, title, desc):
+    return {"@type": "Article", "headline": title, "description": desc, "url": BASE + path,
+            "mainEntityOfPage": BASE + path, "inLanguage": "en-GB", "datePublished": "2026-12-12", "dateModified": "2026-12-12",
+            "image": BASE + "icon.png",
+            "author": {"@type": "Organization", "name": "Ideal Intelligence"},
+            "publisher": {"@type": "Organization", "name": "Ideal Intelligence"}}
+
+
+def strip_tags(s):
+    return html.unescape(re.sub(r"<[^>]+>", "", s))
+
+
+# Letter-level illustrations used for paid tricks: checked here, not trusted.
+assert "STOP"[::-1] == "POTS"
+assert "BRIDGE"[1:] == "RIDGE" and "CARTS"[:-1] == "CART"
+assert "BRAIN"[::2] == "BAN"
+assert "".join(w[0] for w in "Snow Kept Indoors".split()) == "SKI"
+WHITE = [(r, c) for r in range(5) for c in range(5) if not (r % 2 and c % 2)]
+SHARED = [(r, c) for r, c in WHITE if r % 2 == 0 and c % 2 == 0]
+assert len(WHITE) == 21 and len(SHARED) == 9
+
+# -- Glossary --------------------------------------------------------------------------
+G = []  # (term, anchor, html, link)
+G.append(("&lit", "and-lit",
+          "Short for <em>and literally so</em>. A clue where the whole clue is the definition and the whole "
+          "clue is also the wordplay. Rare and much admired. Lesson 11 in the app covers it.", None))
+G.append(("Abbreviation", "abbreviation",
+          "A word the setter shrinks to a letter or two: <em>right</em> is R, <em>street</em> is ST, "
+          "<em>nothing</em> is O. Setters treat them as a shared alphabet.", "learn/abbreviations/"))
+G.append(("Alternate letters", "alternate-letters",
+          f"Wordplay that keeps every other letter of a word or phrase. Signposts include "
+          f"{sign('alternate_odd', 'alternately', 'by turns', 'at regular intervals')}. "
+          "The odd letters of BRAIN give BAN.", None))
+G.append(("Anagram", "anagram",
+          f"The letters of the fodder rearranged to make the answer, flagged by a signpost such as "
+          f"{sign('anagram', 'badly', 'wild', 'upset')}. Example: {quote('c000817')}: NEVER rearranged gives NERVE.",
+          "learn/anagrams/"))
+G.append(("Charade", "charade",
+          f"An answer built from pieces placed one after another, like the parlour game. Example: "
+          f"{quote('c000033')}: ST (street) + ART gives START.", "learn/charades/"))
+G.append(("Checked letter", "checked-letter",
+          "A square shared by an across answer and a down answer, so two clues confirm it. Also called a "
+          "<em>crossing letter</em> or <em>crosser</em>. In a 5×5 mini, 9 of the 21 white squares are checked.",
+          "learn/mini-cryptic-crossword/"))
+G.append(("Clue", "clue",
+          "In a cryptic crossword, a sentence that holds two routes to one answer: a definition and wordplay. "
+          "The number in brackets after it is the enumeration.", "learn/"))
+G.append(("Compiler", "compiler", "Another word for the setter.", None))
+G.append(("Container", "container",
+          f"Wordplay that puts one piece inside another, flagged by signposts such as "
+          f"{sign('container', 'holding', 'around', 'inside')}. Also called an <em>insertion</em>. Example: "
+          f"{quote('c001395')}: USER around H (hotel) gives USHER.", "learn/containers/"))
+G.append(("Cryptic crossword", "cryptic-crossword",
+          "A crossword whose clues each carry a plain definition plus a piece of wordplay that builds the "
+          "same answer. Compare the <em>quick crossword</em>.", "learn/"))
+G.append(("Cryptic definition", "cryptic-definition",
+          "A clue that is one whole definition, phrased to send you the wrong way, with no separate "
+          "wordplay. Often ends in a question mark.", None))
+G.append(("Definition", "definition",
+          f"The plain meaning of the answer. In a standard clue it sits at the very start or the very end. "
+          f"Example: in {quote('c000107')} the definition is <em>ahead of time</em>.", "learn/find-the-definition/"))
+G.append(("Deletion", "deletion",
+          f"Wordplay that removes letters. <em>Beheading</em> drops the first letter (BRIDGE gives RIDGE; "
+          f"signposts include {sign('behead', 'beheaded', 'first off')}). <em>Curtailing</em> drops the last "
+          f"(CARTS gives CART; signposts include {sign('curtail', 'abridged', 'briefly')}). Lesson 7 in the app.",
+          None))
+G.append(("Double definition", "double-definition",
+          "Two definitions of the same answer side by side, with no other wordplay. FAIR, for instance, can "
+          "mean <em>just</em> and also <em>a funfair</em>. Lesson 8 in the app.", None))
+G.append(("Enumeration", "enumeration",
+          "The numbers in brackets after a clue: the length of the answer. (5) is one five-letter word, (3,4) "
+          "is two words of three and four letters, and (5-3) is a hyphenated answer.", None))
+G.append(("Fodder", "fodder",
+          f"The letters a trick works on, printed in the clue itself. In {quote('c000817')} the anagram fodder "
+          "is NEVER. A fair setter never asks you to rearrange a synonym.", "learn/anagrams/"))
+G.append(("Grid", "grid",
+          "The pattern of white and black squares the answers go into. A 5×5 cryptic mini has three answers "
+          "across and three down.", "learn/mini-cryptic-crossword/"))
+G.append(("Hidden word", "hidden-word",
+          f"An answer printed inside the clue, often running across a break between words, flagged by signposts "
+          f"such as {sign('hidden', 'some', 'held by', 'a bit of')}. Example: {quote('c001104')}: "
+          "pARIS Early hides ARISE.", "learn/hidden-words/"))
+G.append(("Homophone", "homophone",
+          f"Wordplay based on sound: the answer sounds like another word. RAIN and REIGN, for instance. "
+          f"Signposts include {sign('homophone', 'aloud', 'as heard', 'announced')}. Lesson 9 in the app.", None))
+G.append(("Indicator", "indicator",
+          "A word that names the trick: <em>badly</em> for an anagram, <em>some</em> for a hidden word, "
+          "<em>holding</em> for a container. We call them <em>signposts</em>.", "learn/abbreviations/#signposts"))
+G.append(("Initial letters", "initial-letters",
+          f"Wordplay that takes the first letters of a run of words, flagged by "
+          f"{sign('initials', 'at first', 'at the start', 'at the outset')}. The first letters of <em>Snow Kept "
+          f"Indoors</em> give SKI. Last letters work the same way, with signposts like "
+          f"{sign('finals', 'at last', 'at the end')}.", None))
+G.append(("Light", "light",
+          "An answer's place in the grid. Some solvers also use it for a single white square.", None))
+G.append(("Linkword", "linkword",
+          f"A small word that joins the definition to the wordplay, such as <em>gives</em>, <em>is</em> or "
+          f"<em>for</em>. It belongs to neither half. In {quote('c000312')}, <em>gives</em> is the link.",
+          "learn/find-the-definition/"))
+G.append(("Misdirection", "misdirection",
+          f"The setter's art of pointing you at the wrong meaning. In {quote('c001248')} you picture a bird, but "
+          "<em>crow</em> means boast.", "learn/find-the-definition/"))
+G.append(("Quick crossword", "quick-crossword",
+          "A crossword with plain definitions and no wordplay. Also called a <em>concise</em> or "
+          "<em>straight</em> crossword.", None))
+G.append(("Reversal", "reversal",
+          f"Wordplay that reads a word backwards: STOP gives POTS. Signposts include "
+          f"{sign('reversal', 'back', 'backwards', 'brought back')}. Lesson 6 in the app.", None))
+G.append(("Setter", "setter",
+          "The person who writes the puzzle. Many British papers print the setter's pseudonym.", None))
+G.append(("Signpost", "signpost", "Our plain-English word for an indicator.", "learn/abbreviations/#signposts"))
+G.append(("Surface", "surface",
+          "The ordinary meaning of a clue read as a normal sentence. A good surface reads smoothly and "
+          "hides the wordplay. Lesson 10 in the app is about reading past it.", None))
+G.append(("Unchecked letter", "unchecked-letter",
+          "A square that belongs to only one answer, so only one clue tells you what goes there. Solvers "
+          "call it an <em>unch</em>. In a 5×5 mini, 12 of the 21 white squares are unchecked.",
+          "learn/mini-cryptic-crossword/"))
+G.append(("Wordplay", "wordplay",
+          "The half of a clue that builds the answer letter by letter: an anagram, a hidden word, a charade, "
+          "a container and so on.", "learn/"))
+assert len({a for _, a, _, _ in G}) == len(G)
+
+gl_path = "learn/glossary/"
+gl_title = "Cryptic Crossword Glossary: Terms Every Solver Uses"
+gl_desc = ("Cryptic crossword terms in plain English: definition, wordplay, indicator, fodder, enumeration, "
+           "&lit, unch and more, with checked example clues.")
+dl = "".join(
+    f'<dt id="{a}">{esc(t)}</dt><dd>{h}'
+    + (f' <a href="{{up}}{link}">More</a>' if link else "") + "</dd>" for t, a, h, link in G)
+jump = " · ".join(f'<a href="#{a}">{esc(t)}</a>' for t, a, _, _ in G)
+gl_body = f"""<p class="kicker">Reference · free</p>
+<h1>{esc(gl_title)}</h1>
+<p class="lead">Setters and solvers have their own words for the parts of a clue. Here are {len(G)} of them in
+plain English, each with an example where one helps. Every example clue is checked letter by letter.</p>
+<p class="small jump">{jump}</p>
+<dl class="gloss">{dl}</dl>
+{app_card("glossary")}
+{more_guides(gl_path)}
+<p class="next"><a class="btn ghost" href="{{up}}learn/">Start the free lessons →</a></p>"""
+gl_ld = {"@context": "https://schema.org", "@graph": [
+    {"@type": "DefinedTermSet", "@id": BASE + gl_path + "#terms", "name": gl_title, "description": gl_desc,
+     "url": BASE + gl_path, "inLanguage": "en-GB",
+     "hasDefinedTerm": [{"@type": "DefinedTerm", "@id": BASE + gl_path + "#" + a, "name": strip_tags(t),
+                         "description": strip_tags(h), "url": BASE + gl_path + "#" + a,
+                         "inDefinedTermSet": BASE + gl_path + "#terms"} for t, a, h, _ in G]},
+    crumbs(gl_path, "Glossary")]}
+built.append(page(gl_path, gl_title, gl_desc, gl_body, "glossary", gl_ld))
+
+# -- Finding the definition ---------------------------------------------------------------
+pos = dict(con.execute("select definition_position, count(*) from clues group by definition_position").fetchall())
+n_clues = sum(pos.values())
+assert set(pos) == {"start", "end"}
+pct_start = round(100 * pos["start"] / n_clues)
+DRILL = [("c000107", "Relay"), ("c000083", "mango"), ("c000095", "Our GP"), ("c001089", "ocean"),
+         ("c000021", "Some disco"), ("c001104", "early"), ("c000927", "Poke"), ("c000033", "art"),
+         ("c000132", "Barium"), ("c001248", "craft"), ("c000324", "Nine"), ("c001395", "hotel")]
+
+
+def drill(cid, decoy):
+    r = clue_row(cid)
+    clue, d, where = r["clue"], r["definition_text"], r["definition_position"]
+    if where == "start":
+        assert clue.startswith(d) and clue.rstrip("?!. ").endswith(decoy), cid
+        marked, opts = f'<span class="d">{esc(d)}</span>{esc(clue[len(d):])}', [("start", d), ("end", decoy)]
+    else:
+        assert clue.endswith(d) and clue.startswith(decoy), cid
+        marked, opts = f'{esc(clue[:-len(d)])}<span class="d">{esc(d)}</span>', [("start", decoy), ("end", d)]
+    steps = "".join(f"<li>{esc(s)}</li>" for s in json.loads(r["explanation_json"]))
+    btns = "".join(f'<button type="button" data-p="{p}">“{esc(t)}”</button>' for p, t in opts)
+    return (f'<figure class="clue pick" data-d="{where}"><p class="ct">{marked} '
+            f'<span class="en">{esc(r["enumeration"])}</span></p>'
+            f'<p class="small">Which end is the definition?</p><div class="row opts">{btns}</div>'
+            f'<p class="msg" aria-live="polite"></p><div class="reveal" hidden><p class="ans">{esc(r["answer"])}</p>'
+            f'<ol class="steps">{steps}</ol></div></figure>')
+
+
+assert sum(clue_row(c)["definition_position"] == "start" for c, _ in DRILL) == 6
+fd_path = "learn/find-the-definition/"
+fd_title = "How to Find the Definition in a Cryptic Clue"
+fd_desc = ("Every cryptic clue hides a plain definition at its start or end. Six checks to find it fast, "
+           "then a 12-clue drill to test yourself.")
+fd_body = f"""<p class="kicker">Guide · free</p>
+<h1>{esc(fd_title)}</h1>
+<p class="lead">Every standard cryptic clue holds a plain definition of the answer, at the very start or the very
+end. Find it first and the wordplay has only one job left: to confirm it.</p>
+<h2>The rule: start or end, never the middle</h2>
+<p>A clue is two halves side by side: the definition and the wordplay. So the definition touches one edge of the clue.
+In our {n_clues:,} checked clues it sits at the start {pos["start"]:,} times ({pct_start}%) and at the end
+{pos["end"]:,} times ({100 - pct_start}%), so neither end is a safe bet: test both.</p>
+<p>Three kinds of clue bend the rule. A <a href="{{up}}learn/glossary/#double-definition">double definition</a> has a
+definition at each end. In an <a href="{{up}}learn/glossary/#and-lit">&amp;lit</a> and a
+<a href="{{up}}learn/glossary/#cryptic-definition">cryptic definition</a>, the whole clue is the definition.</p>
+<h2>Six checks that find it</h2>
+<ol class="body">
+<li><strong>Cover each end.</strong> Try the first word, then the first two or three; do the same from the end.
+One of those runs is a plain way of saying the answer.</li>
+<li><strong>Match the form.</strong> A verb defines a verb, a plural defines a plural. In {quote("c001395")}, the
+definition is <em>Guide</em> as a verb, so the answer is USHER, to usher.</li>
+<li><strong>Allow a phrase.</strong> The definition is often more than one word: <em>in what place</em> is WHERE,
+<em>three score</em> is SIXTY, <em>ahead of time</em> is EARLY.</li>
+<li><strong>Read past the picture.</strong> The surface wants one meaning; the definition uses another. In
+{quote("c001248")}, <em>crow</em> means boast. In {quote("c001089")}, <em>paddle</em> means to travel by canoe.</li>
+<li><strong>Drop the linkword.</strong> Small words like <em>gives</em>, <em>is</em> and <em>for</em> join the halves
+and belong to neither: {quote("c000312")} is SCARE, and <em>gives</em> is only the glue.</li>
+<li><strong>Count the letters.</strong> Your candidate must fit the <a href="{{up}}learn/glossary/#enumeration">enumeration</a>
+and any letters already in the grid.</li>
+</ol>
+<h2>Spot the definition: 12 clues</h2>
+<p class="small">Pick the end you think is the definition. Six are at the start and six at the end.
+<span id="score" aria-live="polite"></span></p>
+{"".join(drill(c, d) for c, d in DRILL)}
+<p>Once the definition is clear, the rest of the clue is the wordplay. The free lessons show the four tricks you will
+meet most: <a href="{{up}}learn/anagrams/">anagrams</a>, <a href="{{up}}learn/hidden-words/">hidden words</a>,
+<a href="{{up}}learn/charades/">charades</a> and <a href="{{up}}learn/containers/">containers</a>.</p>
+{app_card("find-the-definition")}
+{more_guides(fd_path)}"""
+fd_ld = {"@context": "https://schema.org", "@graph": [article(fd_path, fd_title, fd_desc),
+                                                     crumbs(fd_path, "Find the definition")]}
+built.append(page(fd_path, fd_title, fd_desc, fd_body, "find-the-definition", fd_ld))
+
+# -- The 5x5 mini --------------------------------------------------------------------------
+patterns = {p for (p,) in con.execute("select pattern from puzzles")}
+assert patterns == {".....\n.#.#.\n.....\n.#.#.\n....."}, patterns
+n_puz = con.execute("select count(*) from puzzles").fetchone()[0]
+assert con.execute("select count(*) from entries").fetchone()[0] == 6 * n_puz
+lens = {len(re.sub(r"[^A-Z]", "", a.upper())) for (a,) in con.execute(
+    "select c.answer from entries e join clues c on c.id = e.clue_id")}
+assert lens == {5}, lens
+mix = con.execute("select c.primary_type, count(*) from entries e join clues c on c.id = e.clue_id "
+                  "group by 1 order by 2 desc").fetchall()
+n_ent = sum(n for _, n in mix)
+FREE_TYPES = {"Anagram", "Hidden word", "Charade", "Container"}
+free_share = round(100 * sum(n for t, n in mix if t in FREE_TYPES) / n_ent)
+WHERE = {"Anagram": "learn/anagrams/", "Hidden word": "learn/hidden-words/", "Charade": "learn/charades/",
+         "Container": "learn/containers/"}
+mix_rows = "".join(
+    f'<tr><td>{(f"<a href=\"{{up}}{WHERE[t]}\">{esc(t)}</a>" if t in WHERE else esc(t))}</td>'
+    f'<td>{n:,}</td><td>{max(round(100 * n / n_ent), 1) if n * 100 >= n_ent else "&lt;1"}%</td></tr>' for t, n in mix)
+nums = {(0, 0): 1, (0, 2): 2, (0, 4): 3, (2, 0): 4, (4, 0): 5}
+cells = ""
+for r in range(5):
+    for c in range(5):
+        if (r, c) not in WHITE:
+            cells += '<span class="b"></span>'
+        else:
+            cls = ' class="x"' if (r, c) in SHARED else ""
+            n = f"<i>{nums[(r, c)]}</i>" if (r, c) in nums else ""
+            cells += f"<span{cls}>{n}</span>"
+mc_path = "learn/mini-cryptic-crossword/"
+mc_title = "Mini Cryptic Crossword: How to Solve a 5×5 Cryptic"
+mc_desc = ("How a 5×5 mini cryptic crossword works: the grid, the clue types to expect and a solving order "
+           "that uses every crossing letter.")
+mc_body = f"""<p class="kicker">Guide · free</p>
+<h1>{esc(mc_title)}</h1>
+<p class="lead">A mini cryptic is a real cryptic crossword shrunk to a 5×5 grid: six clues, each with a definition
+and wordplay. Here is how the grid works and the order that makes it fall quickly.</p>
+<h2>The grid</h2>
+<div class="mini" role="img" aria-label="A 5 by 5 grid with black squares at row 2 column 2, row 2 column 4, row 4 column 2 and row 4 column 4. Shaded squares are shared by an across and a down answer.">{cells}</div>
+<p>Every Cryptic Daily mini uses this shape: three answers across (rows 1, 3 and 5) and three down (columns 1, 3 and
+5), each five letters long, around four black squares. That makes 21 white squares. The 9 shaded ones are
+<a href="{{up}}learn/glossary/#checked-letter">checked</a>: an across and a down answer share them, so two clues
+confirm each one. The other 12 belong to one answer only.</p>
+<h2>The clues you will meet</h2>
+<p>Across the {n_puz} minis in the app ({n_ent:,} clues), the mix of tricks looks like this:</p>
+<div class="tablewrap"><table class="mix"><thead><tr><th>Clue type</th><th>Clues</th><th>Share</th></tr></thead>
+<tbody>{mix_rows}</tbody></table></div>
+<p>The four tricks in the free lessons (anagrams, hidden words, charades and containers) cover about
+{free_share}% of them. That is why the lessons start there.</p>
+<h2>A solving order that works</h2>
+<ol class="body">
+<li><strong>Look for the gifts first.</strong> Hidden words and anagrams print their letters in the clue. Count five
+letters next to a signpost like <em>some</em> or <em>badly</em> and you may have the answer outright.</li>
+<li><strong>Find each definition.</strong> It sits at the <a href="{{up}}learn/find-the-definition/">start or the end</a>
+of the clue. Even when the wordplay resists, the definition narrows the answer to a handful of words.</li>
+<li><strong>Fill the acrosses.</strong> The across answers in rows 1, 3 and 5 give you the 1st, 3rd and 5th letters of
+every down answer. With all three acrosses in, each down reads like <span class="mono">B?A?E</span>.</li>
+<li><strong>Use the pattern.</strong> Three letters out of five is often enough to guess a word. Then check it the
+proper way: the definition and the wordplay must both agree.</li>
+<li><strong>Work back across.</strong> Downs fill the same squares, so a solved down confirms three across letters
+in turn. A wrong across shows up fast because a down stops making sense.</li>
+</ol>
+<p>Want a clue to try now? Play the <a href="{{up}}daily/">cryptic clue of the day</a>, or start the
+<a href="{{up}}learn/">free beginner's lessons</a>, each with practice clues and step-by-step hints.</p>
+{app_card("mini-cryptic-crossword")}
+{more_guides(mc_path)}"""
+mc_ld = {"@context": "https://schema.org", "@graph": [article(mc_path, mc_title, mc_desc),
+                                                     crumbs(mc_path, "Mini cryptic crossword")]}
+built.append(page(mc_path, mc_title, mc_desc, mc_body, "mini-cryptic-crossword", mc_ld))
+
+urls = ["", "daily/", "learn/"] + [b for b in built if b != "learn/"]
 (ROOT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{BASE}{u}</loc></url>\n" for u in dict.fromkeys(urls)) + "</urlset>\n",

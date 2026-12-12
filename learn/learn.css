@@ -60,3 +60,23 @@ th{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}
 footer p{margin:6px 0}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.guides ul{padding-inline-start:22px}
+.guides li{margin:3px 0}
+.jump{line-height:1.9}
+.gloss dt{font:700 19px/1.3 Georgia,serif;margin:22px 0 4px;scroll-margin-top:16px}
+.gloss dd{margin:0;max-width:66ch}
+.gloss dt:target{color:var(--accent)}
+.pick .d{text-decoration:none}
+.pick.show-def .d{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;background:var(--hl);border-radius:3px}
+.pick .opts button{background:transparent;color:var(--accent);font-size:16px}
+.pick.done .opts button{opacity:.55;cursor:default}
+.pick.solved{border-inline-start-color:var(--ok)}
+.pick .small{margin:0 0 6px}
+.mini{display:grid;grid-template-columns:repeat(5,48px);grid-template-rows:repeat(5,48px);gap:3px;background:var(--ink);padding:3px;width:max-content;border-radius:6px;margin:12px 0}
+.mini span{background:var(--card);position:relative}
+.mini span.x{background:var(--cell)}
+.mini span.b{background:var(--ink)}
+.mini i{position:absolute;top:2px;left:4px;font:600 11px/1 -apple-system,"Segoe UI",sans-serif;font-style:normal;color:#181710}
+.mini span:not(.x) i{color:var(--ink)}
+.mono{font:700 16px ui-monospace,Consolas,monospace;letter-spacing:.12em}
+table.mix td:last-child,table.mix td:nth-child(2){font:600 15px ui-monospace,Consolas,monospace;letter-spacing:0}

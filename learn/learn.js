@@ -36,6 +36,24 @@
       else { msg.className = 'msg'; msg.textContent = 'That’s every hint before the answer.'; }
     });
   });
+  // Spot the definition: pick an end, then see the answer and the full explanation.
+  var picks = document.querySelectorAll('.clue.pick'), score = document.getElementById('score');
+  var tried = 0, right = 0;
+  Array.prototype.forEach.call(picks, function (fig) {
+    var where = fig.getAttribute('data-d');
+    fig.querySelector('.opts').addEventListener('click', function (e) {
+      var p = e.target.getAttribute && e.target.getAttribute('data-p');
+      if (!p || fig.classList.contains('done')) return;
+      var ok = p === where, msg = fig.querySelector('.msg');
+      fig.classList.add('done', 'show-def');
+      if (ok) { fig.classList.add('solved'); right++; }
+      tried++;
+      msg.className = ok ? 'msg ok' : 'msg';
+      msg.textContent = (ok ? 'Yes: ' : 'Not this one: ') + 'the definition is at the ' + where + '.';
+      fig.querySelector('.reveal').hidden = false;
+      if (score) score.textContent = ' Score: ' + right + ' of ' + tried + (tried === picks.length ? '. Done!' : '.');
+    });
+  });
   var q = document.getElementById('q');
   if (q) {
     var rows = Array.prototype.slice.call(document.querySelectorAll('#abbr tbody tr'));

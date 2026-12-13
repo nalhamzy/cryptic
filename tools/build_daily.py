@@ -15,6 +15,9 @@ import sqlite3
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # works under python -I too
+from app_bar import bar as app_bar  # noqa: E402  the top 'get the app' bar
+
 # Google Analytics 4 (studio property, ID G-LGG5NC67BR): goes once in every page <head>.
 GA_TAG = """<!-- Google Analytics 4: property "Ideal Intelligence web sites", stream "All studio web sites", ID G-LGG5NC67BR.
      Paste once inside <head> of every page. No ads storage anywhere; in the EEA, UK and Switzerland
@@ -98,6 +101,7 @@ doc = f"""<!doctype html>
 {GA_TAG}
 </head>
 <body>
+{app_bar("../")}
 <header class="top"><a class="brand" href="../">Cryptic Daily</a>
 <nav><a href="../daily/" aria-current="page">Daily clue</a><a href="../learn/">Learn</a><a href="../learn/abbreviations/">Abbreviations</a></nav></header>
 <main>

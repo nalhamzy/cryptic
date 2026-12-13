@@ -159,7 +159,9 @@ def course_nav(current):
 GUIDE_LINKS = [("learn/glossary/", "Glossary of cryptic crossword terms"),
                ("learn/find-the-definition/", "How to find the definition in a cryptic clue"),
                ("learn/mini-cryptic-crossword/", "How to solve a 5×5 mini cryptic crossword"),
-               ("learn/abbreviations/", "Cryptic crossword abbreviations: the 80 you will meet most")]
+               ("learn/abbreviations/", "Cryptic crossword abbreviations: the 80 you will meet most"),
+               ("learn/indicators/", "Cryptic crossword indicators: signpost words by trick"),
+               ("learn/how-to-solve-anagrams/", "How to solve anagrams in cryptic crosswords")]
 
 
 def more_guides(current):
@@ -279,15 +281,9 @@ if len(top) < FREE_ABBR:  # fill from the common short list if usage runs out
 top.sort()
 total_abbr = con.execute("select count(*) from reference_abbr").fetchone()[0]
 rows = "".join(f"<tr><td>{esc(w)}</td><td>{esc(L)}</td></tr>" for w, L in top)
-ind_blocks = []
-for t in ["anagram", "hidden", "container", "reversal", "homophone", "initials", "finals",
-          "middle", "behead", "curtail", "alternate_odd", "alternate_even"]:
-    words, total = indicators(t)
-    ind_blocks.append(f"<h3>{esc(TRICK_NAMES[t])}</h3><p class=\"chips\">"
-                      + "".join(f"<span>{esc(w)}</span>" for w in words) + "</p>")
 abbr_title = "Cryptic Crossword Abbreviations: The 80 You Will Meet Most"
 abbr_desc = ("The abbreviations cryptic crossword setters use most, like right = R, church = CH and "
-             "quiet = P, plus the signpost words for anagrams, reversals and hidden words.")
+             "quiet = P, in a table you can search by word.")
 abbr_body = f"""<p class="kicker">Reference · free</p>
 <h1>{abbr_title}</h1>
 <p class="lead">Setters shrink words to a letter or two: <em>right</em> becomes R, <em>church</em> becomes CH,
@@ -299,8 +295,10 @@ our {con.execute('select count(*) from clues').fetchone()[0]:,} checked clues.</
 <p class="small">{FREE_ABBR} of {total_abbr:,}. The full list is searchable in the app.</p>
 {app_card("abbreviations")}
 <h2 id="signposts">Signpost words</h2>
-<p>A signpost (setters say <em>indicator</em>) names the trick. Here are {FREE_IND} for each.</p>
-{"".join(ind_blocks)}
+<p>An abbreviation needs no signpost: <em>right</em> simply stands for R. The other tricks do. A signpost
+(setters say <em>indicator</em>) names the trick: <em>badly</em> for an anagram, <em>some</em> for a hidden word.
+The <a href="{{up}}learn/indicators/">cryptic crossword indicators</a> guide lists {FREE_IND} for each trick, with the
+ones that point two ways.</p>
 {more_guides("learn/abbreviations/")}
 <p class="next"><a class="btn ghost" href="{{up}}learn/">Start the free lessons →</a></p>"""
 built.append(page("learn/abbreviations/", abbr_title, abbr_desc, abbr_body, "abbreviations"))
@@ -345,9 +343,9 @@ def crumbs(path, name):
         {"@type": "ListItem", "position": 3, "name": name, "item": BASE + path}]}
 
 
-def article(path, title, desc):
+def article(path, title, desc, date="2026-12-12"):
     return {"@type": "Article", "headline": title, "description": desc, "url": BASE + path,
-            "mainEntityOfPage": BASE + path, "inLanguage": "en-GB", "datePublished": "2026-12-12", "dateModified": "2026-12-12",
+            "mainEntityOfPage": BASE + path, "inLanguage": "en-GB", "datePublished": date, "dateModified": date,
             "image": BASE + "icon.png",
             "author": {"@type": "Organization", "name": "Ideal Intelligence"},
             "publisher": {"@type": "Organization", "name": "Ideal Intelligence"}}
@@ -432,7 +430,7 @@ G.append(("Homophone", "homophone",
           f"Signposts include {sign('homophone', 'aloud', 'as heard', 'announced')}. Lesson 9 in the app.", None))
 G.append(("Indicator", "indicator",
           "A word that names the trick: <em>badly</em> for an anagram, <em>some</em> for a hidden word, "
-          "<em>holding</em> for a container. We call them <em>signposts</em>.", "learn/abbreviations/#signposts"))
+          "<em>holding</em> for a container. We call them <em>signposts</em>.", "learn/indicators/"))
 G.append(("Initial letters", "initial-letters",
           f"Wordplay that takes the first letters of a run of words, flagged by "
           f"{sign('initials', 'at first', 'at the start', 'at the outset')}. The first letters of <em>Snow Kept "
@@ -455,7 +453,7 @@ G.append(("Reversal", "reversal",
           f"{sign('reversal', 'back', 'backwards', 'brought back')}. Lesson 6 in the app.", None))
 G.append(("Setter", "setter",
           "The person who writes the puzzle. Many British papers print the setter's pseudonym.", None))
-G.append(("Signpost", "signpost", "Our plain-English word for an indicator.", "learn/abbreviations/#signposts"))
+G.append(("Signpost", "signpost", "Our plain-English word for an indicator.", "learn/indicators/"))
 G.append(("Surface", "surface",
           "The ordinary meaning of a clue read as a normal sentence. A good surface reads smoothly and "
           "hides the wordplay. Lesson 10 in the app is about reading past it.", None))
@@ -634,6 +632,255 @@ in turn. A wrong across shows up fast because a down stops making sense.</li>
 mc_ld = {"@context": "https://schema.org", "@graph": [article(mc_path, mc_title, mc_desc),
                                                      crumbs(mc_path, "Mini cryptic crossword")]}
 built.append(page(mc_path, mc_title, mc_desc, mc_body, "mini-cryptic-crossword", mc_ld))
+
+# ---------------------------------------------------------------------------------------
+# Free guide pages (2026-12-13): indicators, how to solve anagrams. Same free-only rules:
+# signposts from the free 12 per trick (or lesson 1-5 text), clues from lessons 1-5,
+# letter-level illustrations for paid tricks (checked here), counts from the pack.
+# ---------------------------------------------------------------------------------------
+TODAY = "2026-12-13"
+
+
+def wp_parts(o):
+    """Every wordplay piece that carries a transform, however deep."""
+    if isinstance(o, dict):
+        if "transform" in o:
+            yield o
+        for v in o.values():
+            yield from wp_parts(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from wp_parts(v)
+
+
+def signpost_of(cid):
+    """(trick, signpost) of a free clue, read from its own wordplay."""
+    w = json.loads(clue_row(cid)["wordplay_json"])
+    if w["op"] == "container":
+        return "container", w["container_indicator"]
+    ps = [p for p in w["parts"] if p.get("indicator")]
+    assert len(ps) == 1, cid
+    return ps[0]["transform"], ps[0]["indicator"]
+
+
+def mark_sign(cid, s):
+    clue = clue_row(cid)["clue"]
+    m = re.search(r"(?<![A-Za-z])" + re.escape(s) + r"(?![A-Za-z])", clue)
+    assert m, (cid, s)
+    return esc(clue[:m.start()]) + f'<mark class="s">{esc(m.group(0))}</mark>' + esc(clue[m.end():])
+
+
+def steps_of(cid):
+    return "".join(f"<li>{esc(s)}</li>" for s in json.loads(clue_row(cid)["explanation_json"]))
+
+
+# -- Indicators ----------------------------------------------------------------------------
+# Letter-level illustrations: checked here, not trusted.
+assert sorted("NEVER") == sorted("NERVE") and "ARISE" in "PARISEARLY" and "US" + "H" + "ER" == "USHER"
+assert "".join(w[-1] for w in "used two bag".split()).upper() == "DOG" and "BEATS"[1:-1] == "EAT"
+assert indicators("alternate_odd") == indicators("alternate_even")  # same list: shown once
+TRICKS = [  # key, name, what it does, example, free lesson page
+    ("anagram", "Anagram", "Rearrange the letters printed in the clue.", "NEVER becomes NERVE", "learn/anagrams/"),
+    ("hidden", "Hidden word", "The answer is printed inside the clue, often across a word break.",
+     "pARIS Early hides ARISE", "learn/hidden-words/"),
+    ("container", "Container", "Put one piece inside another.", "USER around H gives USHER", "learn/containers/"),
+    ("reversal", "Reversal", "Read a word backwards.", "STOP gives POTS", None),
+    ("homophone", "Homophone", "The answer sounds like another word.", "RAIN sounds like REIGN", None),
+    ("initials", "First letters", "Take the first letter of each word.",
+     "the first letters of Snow Kept Indoors give SKI", None),
+    ("finals", "Last letters", "Take the last letter of each word.", "the last letters of useD twO baG give DOG", None),
+    ("middle", "Middle letters", "Keep the middle and drop the ends.", "the middle of BEATS is EAT", None),
+    ("behead", "Remove the first letter", "Drop the first letter of a word.", "BRIDGE gives RIDGE", None),
+    ("curtail", "Remove the last letter", "Drop the last letter of a word.", "CARTS gives CART", None),
+    ("alternate_odd", "Alternate letters", "Keep every other letter. Words like <em>odd</em> and <em>even</em> "
+     "say which set.", "the odd letters of BRAIN give BAN", None),
+]
+# 'almost' is filed under behead in the pack, but it shortens the end of a word: show it only under curtail.
+SHOW_SKIP = {"behead": {"almost"}}
+trick_rows, trick_blocks = [], []
+for key, name, does, ex, lesson in TRICKS:
+    words, total = indicators(key)
+    words = [w for w in words if w not in SHOW_SKIP.get(key, set())]
+    more = f' <a href="{{up}}{lesson}">Free lesson</a>' if lesson else ' <span class="small">Lesson in the app.</span>'
+    trick_rows.append(f'<tr><td><a href="#{key}">{esc(name)}</a></td><td>{does}</td></tr>')
+    trick_blocks.append(
+        f'<h3 id="{key}">{esc(name)}</h3><p>{does} Example: {esc(ex)}.{more}</p>'
+        f'<p class="chips">' + "".join(f"<span>{esc(w)}</span>" for w in words) + "</p>"
+        f'<p class="small">{len(words)} of {total:,} in the app\'s list.</p>')
+
+TWO_WAY = [
+    ("about", "Anagram, container or reversal",
+     f"Listed for all three ({sign('anagram', 'about')}, {sign('container', 'about')}, {sign('reversal', 'about')}). "
+     f"In {quote('c000478')} it is a container: TE (note) goes about HER to give THERE.",
+     "Do the letters next to it rearrange into the answer? Anagram. Does a piece go round another? Container. "
+     "Does a word read backwards? Reversal."),
+    ("in", "Hidden word or container",
+     f"In {quote('c000303')} it hides FORUM inside <em>demand for umbrellas</em>. In {quote('c000312')}, "
+     "<em>parked in</em> puts CAR inside SE.",
+     "Read straight through the words after it. If the answer is printed there, it is a hidden word."),
+    ("around", "Container or reversal",
+     f"Listed for both ({sign('container', 'around')}, {sign('reversal', 'around')}). In {quote('c001395')} it is a "
+     "container: USER around H gives USHER.",
+     "Does one piece fit round another to make the answer? Container. Does one word, turned round, make it? Reversal."),
+    ("amid", "Hidden word or container",
+     f"Listed for both ({sign('hidden', 'amid')}, {sign('container', 'amid')}).",
+     "Check the printed letters for a hidden answer first. It is the quicker test."),
+]
+two_rows = "".join(f"<tr><td><b>{esc(w)}</b></td><td>{esc(t)}</td><td>{test}</td></tr>" for w, t, _, test in TWO_WAY)
+two_notes = "".join(f"<li><b>{esc(w)}</b>: {note}</li>" for w, _, note, _ in TWO_WAY)
+
+SORT = ["c000478", "c000107", "c001104", "c001395", "c000083", "c000021", "c000312", "c000095", "c000101",
+        "c001248", "c000479", "c000219"]
+SORT_NAMES = [("anagram", "Anagram"), ("hidden", "Hidden word"), ("container", "Container")]
+assert collections.Counter(signpost_of(c)[0] for c in SORT) == {"anagram": 4, "hidden": 4, "container": 4}
+
+
+def sort_fig(cid):
+    t, s = signpost_of(cid)
+    r = clue_row(cid)
+    btns = "".join(f'<button type="button" data-k="{k}">{n}</button>' for k, n in SORT_NAMES)
+    return (f'<figure class="clue sort" data-k="{t}"><p class="ct">{mark_sign(cid, s)} '
+            f'<span class="en">{esc(r["enumeration"])}</span></p>'
+            f'<p class="small">Which trick does the marked signpost name?</p><div class="row opts">{btns}</div>'
+            f'<p class="msg" aria-live="polite"></p><div class="reveal" hidden><p class="ans">{esc(r["answer"])}</p>'
+            f'<ol class="steps">{steps_of(cid)}</ol></div></figure>')
+
+
+ex_t, ex_s = signpost_of("c000817")
+assert (ex_t, ex_s) == ("anagram", "wavered")
+in_path = "learn/indicators/"
+in_title = "Cryptic Crossword Indicators: Signpost Words by Trick"
+in_desc = ("What cryptic crossword indicators are, signpost words for 11 tricks, the ones that point two ways, "
+           "and a 12-clue drill to name the trick.")
+in_body = f"""<p class="kicker">Reference · free</p>
+<h1>{esc(in_title)}</h1>
+<p class="lead">An indicator is the word in a clue that tells you which trick to use. We call it a
+<em>signpost</em>. Learn to spot it and you know what to do with the letters next to it.</p>
+<h2>How to spot the signpost</h2>
+<p>A clue has a definition at one end and wordplay in the rest. The signpost is part of the wordplay, and it sits right
+next to the letters it works on (the <a href="{{up}}learn/glossary/#fodder">fodder</a>). Take {quote("c000817")}:</p>
+<ul class="body">
+<li><span class="d">Courage</span> is the <a href="{{up}}learn/find-the-definition/">definition</a>, at the start.</li>
+<li><mark class="s">wavered</mark> is the signpost. Something that wavers moves about, so the letters will move.</li>
+<li><em>never</em> is the fodder. NEVER rearranged gives NERVE, which means courage.</li>
+</ul>
+<p>Signposts are ordinary words used in a special sense. Anagram signposts suggest change or damage, hidden-word
+signposts suggest a part of something, container signposts suggest holding or going inside.</p>
+<h2>The tricks at a glance</h2>
+<div class="tablewrap"><table class="two"><thead><tr><th>Trick</th><th>What the signpost asks</th></tr></thead>
+<tbody>{"".join(trick_rows)}</tbody></table></div>
+<p>A <a href="{{up}}learn/charades/">charade</a> usually has no signpost: its pieces simply sit side by side.
+<a href="{{up}}learn/abbreviations/">Abbreviations</a> need none either.</p>
+<h2>Signpost words for each trick</h2>
+<p>The app's list has hundreds of signposts. Here are the first {FREE_IND} for each trick.</p>
+{"".join(trick_blocks)}
+<h2 id="two-way">Signposts that point two ways</h2>
+<p>A few common words signal more than one trick. Check the letters around them to see which.</p>
+<div class="tablewrap"><table class="two"><thead><tr><th>Word</th><th>Can signal</th><th>How to tell</th></tr></thead>
+<tbody>{two_rows}</tbody></table></div>
+<ul class="body">{two_notes}</ul>
+<h2 id="drill">Name the trick: 12 clues</h2>
+<p class="small">Each signpost is marked. Pick the trick it names. Four are anagrams, four hidden words and four
+containers. <span id="sort-score" aria-live="polite"></span></p>
+{"".join(sort_fig(c) for c in SORT)}
+<p>Want to go deeper on one trick? The free lessons cover <a href="{{up}}learn/anagrams/">anagrams</a>,
+<a href="{{up}}learn/hidden-words/">hidden words</a> and <a href="{{up}}learn/containers/">containers</a>, each with
+practice clues and step-by-step hints. For anagrams, see also
+<a href="{{up}}learn/how-to-solve-anagrams/">how to solve anagrams</a>.</p>
+{app_card("indicators")}
+{more_guides(in_path)}"""
+in_ld = {"@context": "https://schema.org", "@graph": [article(in_path, in_title, in_desc, TODAY),
+                                                     crumbs(in_path, "Indicators")]}
+built.append(page(in_path, in_title, in_desc, in_body, "indicators", in_ld))
+
+# -- How to solve anagrams --------------------------------------------------------------------
+ana_n = ana_full = ana_multi = ana_after = ana_placed = 0
+for clue, ans, w in con.execute("select clue, answer, wordplay_json from clues"):
+    A = re.sub(r"[^A-Z]", "", ans.upper())
+    for p in wp_parts(json.loads(w)):
+        if p.get("transform") != "anagram":
+            continue
+        ana_n += 1
+        f, i = p["from"], p.get("indicator", "")
+        ana_full += len(re.sub(r"[^A-Za-z]", "", f)) == len(A)
+        ana_multi += " " in f.strip()
+        ci, cf = clue.lower().find(i.lower()) if i else -1, clue.lower().find(f.lower())
+        if ci >= 0 and cf >= 0:
+            ana_placed += 1
+            ana_after += ci > cf
+pct = lambda a, b: round(100 * a / b)
+VOWELS = set("AEIOU")
+WORKED = ["c000095", "c000129", "c000107", "c000083", "c000479", "c000817"]
+
+
+def ana_row(cid):
+    r = clue_row(cid)
+    (p,) = [p for p in wp_parts(json.loads(r["wordplay_json"])) if p.get("transform") == "anagram"]
+    letters = re.sub(r"[^A-Z]", "", p["from"].upper())
+    answer = re.sub(r"[^A-Z]", "", r["answer"].upper())
+    assert sorted(letters) == sorted(answer), cid  # every letter used once
+    cons = "".join(ch for ch in letters if ch not in VOWELS)
+    vows = "".join(ch for ch in letters if ch in VOWELS)
+    return (f'<tr><td>{esc(p["from"])}</td><td class="m">{cons} + {vows}</td>'
+            f'<td class="m">{"".join(sorted(letters))}</td><td>{esc(r["answer"])}</td></tr>')
+
+
+PRACTICE = ["c001444", "c001469", "c001089", "c001429"]
+assert all(signpost_of(c)[0] == "anagram" for c in WORKED + PRACTICE)
+an_path = "learn/how-to-solve-anagrams/"
+an_title = "How to Solve Anagrams in Cryptic Crosswords"
+an_desc = ("Six steps to crack anagram clues: find the signpost, count the fodder, split vowels from consonants "
+           "and check every letter. Worked examples and practice.")
+an_body = f"""<p class="kicker">Guide · free</p>
+<h1>{esc(an_title)}</h1>
+<p class="lead">An anagram clue prints every letter you need. The work is finding those letters and putting them in
+order. Here is a method that works, tried on real clues.</p>
+<h2>What our clues show</h2>
+<p>Our {n_clues:,} checked clues hold {ana_n} anagrams. Three patterns stand out:</p>
+<ul class="body">
+<li><strong>Most are the whole answer.</strong> In {ana_full} of {ana_n} ({pct(ana_full, ana_n)}%) the fodder has
+exactly as many letters as the answer. In the rest, the anagram builds one piece and another trick adds the rest.</li>
+<li><strong>The signpost usually comes after the fodder.</strong> It does in {ana_after} of {ana_placed}
+({pct(ana_after, ana_placed)}%), as in <em>Our GP <mark class="s">reorganised</mark></em>.</li>
+<li><strong>The fodder often spans words.</strong> {ana_multi} of {ana_n} ({pct(ana_multi, ana_n)}%) run across two or
+more words, like <em>Our GP</em> or <em>PE ice</em>. Spaces and punctuation don't count.</li>
+</ul>
+<h2>Six steps</h2>
+<ol class="body">
+<li><strong>Spot the signpost.</strong> Anagram signposts suggest change, damage or movement: {sign("anagram", "badly", "wild", "upset")}.
+The <a href="{{up}}learn/indicators/#anagram">indicators guide</a> lists more.</li>
+<li><strong>Find the fodder beside it.</strong> Look at the words next to the signpost, usually just before it.
+The fodder is printed in the clue: a fair setter never asks you to rearrange a synonym.</li>
+<li><strong>Count the letters.</strong> They must match the number in brackets. <em>Our GP</em> is O, U, R, G, P:
+five letters for a (5).</li>
+<li><strong>Find the definition.</strong> It sits at the <a href="{{up}}learn/find-the-definition/">start or end</a>
+of the clue and tells you what kind of word to build.</li>
+<li><strong>Split consonants from vowels.</strong> RGP + OU is easier to read than OURGP. Try the vowels between the
+consonants, or a common pair like GR or PR at the start. Or shuffle the letters below until a word appears.</li>
+<li><strong>Tick off every letter.</strong> Sort the letters of the fodder and of your answer. If both read the same,
+every letter is used once.</li>
+</ol>
+<h2>Six worked anagrams</h2>
+<p class="small">The fodder split into consonants and vowels, then sorted. The sorted letters of the answer are the same.</p>
+<div class="tablewrap"><table class="ana"><thead><tr><th>Fodder</th><th>Split</th><th>Sorted</th><th>Answer</th></tr></thead>
+<tbody>{"".join(ana_row(c) for c in WORKED)}</tbody></table></div>
+<p>Here is the first one, start to finish:</p>
+{clue_html("c000095", False)}
+<h2>Shuffle the letters</h2>
+<p>Seeing the letters in a new order often shows the word. Type the fodder and shuffle as often as you like.</p>
+<div class="shuf"><label for="sh">Fodder letters</label><div class="row"><input id="sh" autocomplete="off"
+autocapitalize="characters" spellcheck="false" maxlength="15" placeholder="e.g. PLUMS">
+<button type="button" id="sh-go">Shuffle</button></div><p id="sh-out" class="tiles" aria-live="polite"></p></div>
+<h2>Now you try</h2>
+<p class="small">Four anagram clues. Type your answer, or take one hint at a time.</p>
+{"".join(clue_html(c, True) for c in PRACTICE)}
+<p>More anagram clues, with the signpost words to learn, are in the free <a href="{{up}}learn/anagrams/">anagram
+lesson</a>. Then try a mix of tricks in the <a href="{{up}}learn/indicators/#drill">indicators drill</a>.</p>
+{app_card("how-to-solve-anagrams")}
+{more_guides(an_path)}"""
+an_ld = {"@context": "https://schema.org", "@graph": [article(an_path, an_title, an_desc, TODAY),
+                                                     crumbs(an_path, "How to solve anagrams")]}
+built.append(page(an_path, an_title, an_desc, an_body, "how-to-solve-anagrams", an_ld))
 
 urls = ["", "daily/", "learn/"] + [b for b in built if b != "learn/"]
 (ROOT / "sitemap.xml").write_text(

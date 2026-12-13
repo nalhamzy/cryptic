@@ -80,3 +80,17 @@ footer p{margin:6px 0}
 .mini span:not(.x) i{color:var(--ink)}
 .mono{font:700 16px ui-monospace,Consolas,monospace;letter-spacing:.12em}
 table.mix td:last-child,table.mix td:nth-child(2){font:600 15px ui-monospace,Consolas,monospace;letter-spacing:0}
+mark.s{background:var(--hl);color:inherit;border-radius:3px;padding:0 2px}
+.sort .opts button{background:transparent;color:var(--accent);font-size:16px}
+.sort.done .opts button{opacity:.55;cursor:default}
+.sort.solved{border-inline-start-color:var(--ok)}
+.sort .small{margin:0 0 6px}
+table.two,table.ana{max-width:none}
+table.two td{vertical-align:top}
+table.two td:last-child{font:inherit;letter-spacing:0}
+table.ana td.m{font:600 16px ui-monospace,Consolas,monospace;letter-spacing:.06em;white-space:nowrap}
+.shuf{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.shuf label{display:block;font-weight:600;margin-bottom:6px}
+.shuf input{flex:1 1 160px;min-width:0;font:600 18px ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
+.tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;margin:10px 0 0}
+.tiles span{width:40px;height:40px;display:grid;place-items:center;background:var(--cell);color:#181710;font:700 20px Georgia,serif;border-radius:6px}

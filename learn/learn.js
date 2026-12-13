@@ -54,6 +54,37 @@
       if (score) score.textContent = ' Score: ' + right + ' of ' + tried + (tried === picks.length ? '. Done!' : '.');
     });
   });
+  // Name the trick: pick the trick the marked signpost names.
+  var sorts = document.querySelectorAll('.clue.sort'), sortScore = document.getElementById('sort-score');
+  var sTried = 0, sRight = 0;
+  Array.prototype.forEach.call(sorts, function (fig) {
+    var key = fig.getAttribute('data-k');
+    var label = function (k) { var b = fig.querySelector('[data-k="' + k + '"]'); return b ? b.textContent.toLowerCase() : k; };
+    fig.querySelector('.opts').addEventListener('click', function (e) {
+      var k = e.target.getAttribute && e.target.getAttribute('data-k');
+      if (!k || fig.classList.contains('done')) return;
+      var ok = k === key, msg = fig.querySelector('.msg');
+      fig.classList.add('done');
+      if (ok) { fig.classList.add('solved'); sRight++; }
+      sTried++;
+      msg.className = ok ? 'msg ok' : 'msg';
+      msg.textContent = (ok ? 'Yes: ' : 'Not this one: ') + 'it is a ' + label(key) + ' signpost.';
+      fig.querySelector('.reveal').hidden = false;
+      if (sortScore) sortScore.textContent = ' Score: ' + sRight + ' of ' + sTried + (sTried === sorts.length ? '. Done!' : '.');
+    });
+  });
+  // Shuffle the fodder letters into tiles.
+  var sh = document.getElementById('sh'), shGo = document.getElementById('sh-go'), shOut = document.getElementById('sh-out');
+  if (sh && shGo && shOut) {
+    var shuffle = function () {
+      var a = clean(sh.value).split('');
+      for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+      shOut.textContent = '';
+      a.forEach(function (ch) { var s = document.createElement('span'); s.textContent = ch; shOut.appendChild(s); });
+    };
+    shGo.addEventListener('click', shuffle);
+    sh.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); shuffle(); } });
+  }
   var q = document.getElementById('q');
   if (q) {
     var rows = Array.prototype.slice.call(document.querySelectorAll('#abbr tbody tr'));

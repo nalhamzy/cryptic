@@ -164,7 +164,9 @@ GUIDE_LINKS = [("learn/glossary/", "Glossary of cryptic crossword terms"),
                ("learn/mini-cryptic-crossword/", "How to solve a 5×5 mini cryptic crossword"),
                ("learn/abbreviations/", "Cryptic crossword abbreviations: the 80 you will meet most"),
                ("learn/indicators/", "Cryptic crossword indicators: signpost words by trick"),
-               ("learn/how-to-solve-anagrams/", "How to solve anagrams in cryptic crosswords")]
+               ("learn/how-to-solve-anagrams/", "How to solve anagrams in cryptic crosswords"),
+               ("learn/double-definitions/", "Double definition clues"),
+               ("learn/homophones/", "Homophone clues, with practice")]
 
 
 def more_guides(current):
@@ -247,6 +249,10 @@ for lid, (slug, title, desc) in PAGES.items():
     parts.append("<h2>Now you try</h2>")
     parts.append('<p class="small">Type your answer, or take one hint at a time.</p>')
     parts += [clue_html(c, True) for c in pr]
+    if lid == "l03":  # one contextual link to our sister puzzle site (2026-12-15)
+        parts.append('<p>Want more of this trick? Puzzle Rung, our sister site, has a '
+                     '<a href="https://puzzle-rung.onrender.com/guides/hidden-word-clues/">guide to hidden word clues</a> '
+                     'with more examples to try.</p>')
     parts.append(app_card(campaign))
     if lid == "l01":
         parts.append("<h2>The kinds of clue</h2><p>Most clues use one of a handful of tricks. "
@@ -415,7 +421,7 @@ G.append(("Deletion", "deletion",
           None))
 G.append(("Double definition", "double-definition",
           "Two definitions of the same answer side by side, with no other wordplay. FAIR, for instance, can "
-          "mean <em>just</em> and also <em>a funfair</em>. Lesson 8 in the app.", None))
+          "mean <em>just</em> and also <em>a funfair</em>. Lesson 8 in the app.", "learn/double-definitions/"))
 G.append(("Enumeration", "enumeration",
           "The numbers in brackets after a clue: the length of the answer. (5) is one five-letter word, (3,4) "
           "is two words of three and four letters, and (5-3) is a hyphenated answer.", None))
@@ -431,7 +437,8 @@ G.append(("Hidden word", "hidden-word",
           "pARIS Early hides ARISE.", "learn/hidden-words/"))
 G.append(("Homophone", "homophone",
           f"Wordplay based on sound: the answer sounds like another word. RAIN and REIGN, for instance. "
-          f"Signposts include {sign('homophone', 'aloud', 'as heard', 'announced')}. Lesson 9 in the app.", None))
+          f"Signposts include {sign('homophone', 'aloud', 'as heard', 'announced')}. Lesson 9 in the app.",
+          "learn/homophones/"))
 G.append(("Indicator", "indicator",
           "A word that names the trick: <em>badly</em> for an anagram, <em>some</em> for a hidden word, "
           "<em>holding</em> for a container. We call them <em>signposts</em>.", "learn/indicators/"))
@@ -537,7 +544,7 @@ end. Find it first and the wordplay has only one job left: to confirm it.</p>
 <p>A clue is two halves side by side: the definition and the wordplay. So the definition touches one edge of the clue.
 In our {n_clues:,} checked clues it sits at the start {pos["start"]:,} times ({pct_start}%) and at the end
 {pos["end"]:,} times ({100 - pct_start}%), so neither end is a safe bet: test both.</p>
-<p>Three kinds of clue bend the rule. A <a href="{{up}}learn/glossary/#double-definition">double definition</a> has a
+<p>Three kinds of clue bend the rule. A <a href="{{up}}learn/double-definitions/">double definition</a> has a
 definition at each end. In an <a href="{{up}}learn/glossary/#and-lit">&amp;lit</a> and a
 <a href="{{up}}learn/glossary/#cryptic-definition">cryptic definition</a>, the whole clue is the definition.</p>
 <h2>Six checks that find it</h2>
@@ -689,7 +696,7 @@ TRICKS = [  # key, name, what it does, example, free lesson page
      "pARIS Early hides ARISE", "learn/hidden-words/"),
     ("container", "Container", "Put one piece inside another.", "USER around H gives USHER", "learn/containers/"),
     ("reversal", "Reversal", "Read a word backwards.", "STOP gives POTS", None),
-    ("homophone", "Homophone", "The answer sounds like another word.", "RAIN sounds like REIGN", None),
+    ("homophone", "Homophone", "The answer sounds like another word.", "RAIN sounds like REIGN", "learn/homophones/"),
     ("initials", "First letters", "Take the first letter of each word.",
      "the first letters of Snow Kept Indoors give SKI", None),
     ("finals", "Last letters", "Take the last letter of each word.", "the last letters of useD twO baG give DOG", None),
@@ -705,7 +712,8 @@ trick_rows, trick_blocks = [], []
 for key, name, does, ex, lesson in TRICKS:
     words, total = indicators(key)
     words = [w for w in words if w not in SHOW_SKIP.get(key, set())]
-    more = f' <a href="{{up}}{lesson}">Free lesson</a>' if lesson else ' <span class="small">Lesson in the app.</span>'
+    more = (f' <a href="{{up}}{lesson}">Free {"guide" if lesson == "learn/homophones/" else "lesson"}</a>' if lesson
+            else ' <span class="small">Lesson in the app.</span>')
     trick_rows.append(f'<tr><td><a href="#{key}">{esc(name)}</a></td><td>{does}</td></tr>')
     trick_blocks.append(
         f'<h3 id="{key}">{esc(name)}</h3><p>{does} Example: {esc(ex)}.{more}</p>'
@@ -773,7 +781,8 @@ signposts suggest a part of something, container signposts suggest holding or go
 <h2>The tricks at a glance</h2>
 <div class="tablewrap"><table class="two"><thead><tr><th>Trick</th><th>What the signpost asks</th></tr></thead>
 <tbody>{"".join(trick_rows)}</tbody></table></div>
-<p>A <a href="{{up}}learn/charades/">charade</a> usually has no signpost: its pieces simply sit side by side.
+<p>A <a href="{{up}}learn/charades/">charade</a> usually has no signpost: its pieces simply sit side by side, and a
+<a href="{{up}}learn/double-definitions/">double definition</a> has none at all.
 <a href="{{up}}learn/abbreviations/">Abbreviations</a> need none either.</p>
 <h2>Signpost words for each trick</h2>
 <p>The app's list has hundreds of signposts. Here are the first {FREE_IND} for each trick.</p>
@@ -885,6 +894,243 @@ lesson</a>. Then try a mix of tricks in the <a href="{{up}}learn/indicators/#dri
 an_ld = {"@context": "https://schema.org", "@graph": [article(an_path, an_title, an_desc, TODAY),
                                                      crumbs(an_path, "How to solve anagrams")]}
 built.append(page(an_path, an_title, an_desc, an_body, "how-to-solve-anagrams", an_ld))
+
+# ---------------------------------------------------------------------------------------
+# Free guide pages (2026-12-15): double definitions, homophones. These tricks are lessons 8 and 9
+# in the app (Pro), so no app clue, hint or lesson text appears here: every example clue below is
+# written for the web and checked here (letters, enumeration, no clash with the app's own clues of
+# that trick). Homophone signposts come from the free 12 only. Numbers are counts from the pack.
+# ---------------------------------------------------------------------------------------
+TODAY = "2026-12-15"
+PACK_CLUES = {c.lower() for (c,) in con.execute("select clue from clues")}
+
+
+def own_clue(key, parts, enum, answer, steps, surface, practice, trick):
+    """An original web-only clue. parts: [(text, is_definition)]."""
+    clue = "".join(t for t, _ in parts)
+    letters = re.sub(r"[^A-Z]", "", answer.upper())
+    assert [int(n) for n in re.findall(r"\d+", enum)] == [len(w) for w in re.split(r"[ -]", answer.upper())], key
+    assert clue.lower() not in PACK_CLUES, key
+    assert not con.execute("select count(*) from clues where upper(answer)=? and primary_type=?",
+                           (answer.upper(), trick)).fetchone()[0], key  # never the app's own answers for the trick
+    marked = "".join(f'<span class="d">{esc(t)}</span>' if d else esc(t) for t, d in parts)
+    li = "".join(f"<li>{s}</li>" for s in steps)
+    if not practice:
+        return (f'<figure class="clue worked show-def"><p class="ct">{marked} <span class="en">{esc(enum)}</span></p>'
+                f'<p class="ans">{esc(answer)}</p><ol class="steps">{li}</ol>'
+                f'<figcaption>The surface: {esc(surface)}</figcaption></figure>')
+    return (f'<figure class="clue try" data-a="{letters}"><p class="ct">{marked} <span class="en">{esc(enum)}</span></p>'
+            f'<form class="row"><label class="sr" for="a-{key}">Your answer</label>'
+            f'<input id="a-{key}" autocomplete="off" autocapitalize="characters" spellcheck="false" '
+            f'maxlength="{len(answer) + 4}" placeholder="{"_ " * len(letters)}">'
+            f'<button>Check</button></form><p class="msg" aria-live="polite"></p>'
+            f'<div class="row hints"><button type="button" data-h="def">Show the definition</button>'
+            f'<button type="button" data-h="step">Next hint</button>'
+            f'<button type="button" data-h="all">Show the answer</button></div>'
+            f'<p class="ans" hidden>{esc(answer)}</p><ol class="steps" data-n="0">{li}</ol></figure>')
+
+
+# -- Double definitions -------------------------------------------------------------------------
+DD = "Double definition"
+dd_rows = [r[0] for r in con.execute("select clue from clues where primary_type=?", (DD,))]
+dd_n = len(dd_rows)
+dd_two = sum(len(c.split()) == 2 for c in dd_rows)
+dd_short = sum(len(c.split()) <= 3 for c in dd_rows)
+all_short = sum(len(c.split()) <= 3 for c in PACK_CLUES)
+dd_words = sum(len(c.split()) for c in dd_rows) / dd_n
+all_words = sum(len(c.split()) for (c,) in con.execute("select clue from clues")) / n_clues
+dd_ent = dict(mix)[DD]
+DD_WORKED = [
+    own_clue("dd1", [("Train", True), (" ", False), ("carriage", True)], "(5)", "COACH",
+             ["Two words, no signpost: test it as a double definition.",
+              "<em>Train</em> as a verb: to coach a team.",
+              "<em>Carriage</em> as a noun: a railway coach.",
+              "One word fits both: COACH."],
+             "a railway carriage. The verb hides behind the noun.", False, DD),
+    own_clue("dd2", [("Dog's call", True), (", ", False), ("tree's coat", True)], "(4)", "BARK",
+             ["Two halves, split by the comma.", "A dog's call is a BARK.", "A tree's coat is its BARK.",
+              "Same word, two unrelated senses: BARK."],
+             "a little scene of a dog and a tree. No letters move at all.", False, DD),
+]
+DD_PRACTICE = [
+    own_clue("dd3", [("Leap", True), (" ", False), ("season", True)], "(6)", "SPRING",
+             ["Two words, no signpost.", "<em>Leap</em> is a verb: think of a word meaning jump.",
+              "<em>Season</em>: one of four.", "SPRING is to leap, and the season after winter."],
+             "leap year.", True, DD),
+    own_clue("dd4", [("Conceal", True), (" ", False), ("skin", True)], "(4)", "HIDE",
+             ["Each word is a definition.", "<em>Conceal</em> is a verb.", "<em>Skin</em> can mean an animal's pelt.",
+              "HIDE: to conceal, and an animal's skin."],
+             "hiding your skin.", True, DD),
+    own_clue("dd5", [("Gentle", True), (" ", False), ("sort", True)], "(4)", "KIND",
+             ["Both words define the answer.", "<em>Gentle</em> is an adjective.",
+              "<em>Sort</em> is a noun here: a type.", "KIND: gentle, and a sort or type."],
+             "a gentle sort of person.", True, DD),
+    own_clue("dd6", [("Solid", True), (" ", False), ("company", True)], "(4)", "FIRM",
+             ["Two words, two definitions.", "<em>Solid</em>: steady, not soft.", "<em>Company</em>: a business.",
+              "FIRM: solid, and a company."],
+             "a well-run, solid business.", True, DD),
+]
+SENSES = [("COACH", "train (verb)", "carriage (noun)"), ("BARK", "a dog's call", "a tree's coat"),
+          ("SPRING", "leap (verb)", "a season (noun)"), ("HIDE", "conceal (verb)", "skin (noun)"),
+          ("KIND", "gentle (adjective)", "sort (noun)"), ("FIRM", "solid (adjective)", "company (noun)")]
+sense_rows = "".join(f"<tr><td><b>{a}</b></td><td>{esc(s1)}</td><td>{esc(s2)}</td></tr>" for a, s1, s2 in SENSES)
+dd_path = "learn/double-definitions/"
+dd_title = "Double Definition Clues in Cryptic Crosswords"
+dd_desc = ("How double definition clues work, why they are the shortest clues, four ways to spot one, "
+           "worked examples and practice clues with hints.")
+dd_body = f"""<p class="kicker">Guide · free</p>
+<h1>{esc(dd_title)}</h1>
+<p class="lead">A double definition clue puts two definitions of the answer side by side. There is no signpost and
+no letter play: one word has to fit both meanings.</p>
+<h2>How it works</h2>
+<p>Most clues are a <a href="{{up}}learn/find-the-definition/">definition at one end</a> plus wordplay. A double
+definition swaps the wordplay for a second definition. Take <em>Train carriage (5)</em>. <em>Train</em> means to coach;
+a <em>carriage</em> is a coach. The answer is COACH, and both halves point to it.</p>
+<p>The trick is in the reading. The surface makes you see one phrase, a railway carriage. The clue wants two words
+with two different senses.</p>
+<h2>What our clues show</h2>
+<ul class="body">
+<li><strong>They are common.</strong> {dd_n} of our {n_clues:,} checked clues ({pct(dd_n, n_clues)}%) are double
+definitions, and they fill {dd_ent} of the {n_ent:,} answers across the app's minis ({pct(dd_ent, n_ent)}%).</li>
+<li><strong>They are short.</strong> They average {dd_words:.1f} words, against {all_words:.1f} for all clues.
+{dd_short} of {dd_n} ({pct(dd_short, dd_n)}%) use three words or fewer; across all clues it is only
+{pct(all_short, n_clues)}%. {dd_two} are just two words.</li>
+<li><strong>They have no signpost.</strong> Nothing in the clue names a trick, so the
+<a href="{{up}}learn/indicators/">indicator</a> hunt comes up empty. That emptiness is itself a clue.</li>
+</ul>
+<h2>Four ways to spot one</h2>
+<ol class="body">
+<li><strong>The clue is short.</strong> Two or three words and no signpost? Test the double definition first.</li>
+<li><strong>Split it in two.</strong> Try every break point. Each half should be a plain way of saying the answer.
+A comma often marks the split, as in <em>Dog's call, tree's coat (4)</em>.</li>
+<li><strong>Change the part of speech.</strong> One half is often a verb and the other a noun: <em>leap</em> and
+<em>season</em> both give SPRING. If a word reads as a noun, try it as a verb.</li>
+<li><strong>Check both ends.</strong> The usual rule is that the definition sits at the start or the end. Here both
+ends are definitions, so the answer must fit each one on its own.</li>
+</ol>
+<h2>One word, two senses</h2>
+<p class="small">Each answer below matches two unrelated meanings. These are the examples and practice clues on this page.</p>
+<div class="tablewrap"><table class="two"><thead><tr><th>Answer</th><th>First half</th><th>Second half</th></tr></thead>
+<tbody>{sense_rows}</tbody></table></div>
+<h2>Not to be confused with</h2>
+<p>A <a href="{{up}}learn/glossary/#cryptic-definition">cryptic definition</a> is one definition, phrased to mislead,
+often with a question mark. A double definition is two plain definitions. And a
+<a href="{{up}}learn/charades/">charade</a> also joins pieces side by side, but its pieces build letters, not meanings.</p>
+<h2>Worked examples</h2>
+<p class="small">The <span class="d">underlined</span> parts are the two definitions.</p>
+{"".join(DD_WORKED)}
+<h2>Now you try</h2>
+<p class="small">Four double definitions. Type your answer, or take one hint at a time.</p>
+{"".join(DD_PRACTICE)}
+<p>Sound-based clues are next: see <a href="{{up}}learn/homophones/">homophone clues</a>. To find the definition in any
+clue, use the <a href="{{up}}learn/find-the-definition/">six checks</a>.</p>
+{app_card("double-definitions")}
+{more_guides(dd_path)}"""
+dd_ld = {"@context": "https://schema.org", "@graph": [article(dd_path, dd_title, dd_desc, TODAY),
+                                                     crumbs(dd_path, "Double definitions")]}
+built.append(page(dd_path, dd_title, dd_desc, dd_body, "double-definitions", dd_ld))
+
+# -- Homophones ------------------------------------------------------------------------------------
+HP = "Homophone"
+hp_n = con.execute("select count(*) from clues where primary_type=?", (HP,)).fetchone()[0]
+hp_pos = dict(con.execute("select definition_position, count(*) from clues where primary_type=? group by 1", (HP,)))
+hp_words = sum(len(c.split()) for (c,) in con.execute("select clue from clues where primary_type=?", (HP,))) / hp_n
+hp_ent = dict(mix)[HP]
+hp_signs, hp_total = indicators("homophone")
+S = lambda w: sign("homophone", w)  # noqa: E731  (only the free 12)
+S("as heard"), S("aloud"), S("allegedly"), S("as said"), S("as reported")
+HP_WORKED = [
+    own_clue("hp1", [("Rule", True), (" wet weather, ", False), ("as heard", False)], "(5)", "REIGN",
+             ["<em>Rule</em> is the definition, at the start.", "<em>Wet weather</em> is RAIN.",
+              "<em>As heard</em> is the signpost: use the sound, not the spelling.",
+              "RAIN sounds like REIGN, which means rule."],
+             "a complaint about the weather.", False, HP),
+    own_clue("hp2", [("Bloom", True), (", baking staple aloud", False)], "(6)", "FLOWER",
+             ["<em>Bloom</em> is the definition.", "A baking staple is FLOUR.", "<em>Aloud</em>: say it.",
+              "FLOUR said aloud is FLOWER, a bloom."],
+             "a baker's shopping list.", False, HP),
+]
+HP_PRACTICE = [
+    own_clue("hp3", [("Fog", True), (" failed to hit, allegedly", False)], "(4)", "MIST",
+             ["<em>Fog</em> is the definition.", "<em>Failed to hit</em> means MISSED.",
+              "<em>Allegedly</em> asks for the sound.", "MISSED sounds like MIST."],
+             "a car crash that never happened.", True, HP),
+    own_clue("hp4", [("Hurt", True), (" glass panel, as said", False)], "(4)", "PAIN",
+             ["<em>Hurt</em> is the definition, as a noun.", "A glass panel is a PANE.", "<em>As said</em>: the sound.",
+              "PANE sounds like PAIN."],
+             "a broken window.", True, HP),
+    own_clue("hp5", [("Encounter", True), (" beef, as reported", False)], "(4)", "MEET",
+             ["<em>Encounter</em> is the definition, as a verb.", "Beef is a kind of MEAT.",
+              "<em>As reported</em> asks for the sound.", "MEAT sounds like MEET."],
+             "a news story about a row.", True, HP),
+    own_clue("hp6", [("As heard, naked ", False), ("grizzly", True)], "(4)", "BEAR",
+             ["This time the definition is at the end: <em>grizzly</em>.", "<em>Naked</em> is BARE.",
+              "<em>As heard</em>, at the start, works on BARE.", "BARE sounds like BEAR, and a grizzly is a bear."],
+             "a nature film.", True, HP),
+]
+PAIRS = [("RAIN", "REIGN", "4 vs 5"), ("FLOUR", "FLOWER", "5 vs 6"), ("MISSED", "MIST", "6 vs 4"),
+         ("PANE", "PAIN", "4 vs 4"), ("MEAT", "MEET", "4 vs 4"), ("BARE", "BEAR", "4 vs 4")]
+for a, b, n in PAIRS:
+    assert n == f"{len(a)} vs {len(b)}"
+pair_rows = "".join(f"<tr><td>{a}</td><td>{b}</td><td>{n}</td></tr>" for a, b, n in PAIRS)
+hp_path = "learn/homophones/"
+hp_title = "Homophone Clues in Cryptic Crosswords, with Practice"
+hp_desc = ("How homophone clues work, the sound signposts to look for, how to tell which word gets sounded, "
+           "worked examples and practice clues with hints.")
+hp_body = f"""<p class="kicker">Guide · free</p>
+<h1>{esc(hp_title)}</h1>
+<p class="lead">A homophone clue builds the answer from a word that sounds the same but is spelled differently.
+RAIN and REIGN, FLOUR and FLOWER. A signpost tells you to listen, not read.</p>
+<h2>How it works</h2>
+<p>The clue has a <a href="{{up}}learn/find-the-definition/">definition</a> at one end, as usual. The rest gives you a
+word by its meaning, plus a sound signpost. You find that word, say it, and write down the other spelling.</p>
+<p>In <em>Rule wet weather, as heard (5)</em>, <em>rule</em> is the definition. <em>Wet weather</em> is RAIN.
+<em>As heard</em> says: use the sound. RAIN sounds like REIGN, and REIGN means rule.</p>
+<h2>Sound signposts</h2>
+<p>Sound signposts talk about hearing, speech or broadcasting. The first {len(hp_signs)} in the app's list of
+{hp_total}:</p>
+<p class="chips">{"".join(f"<span>{esc(w)}</span>" for w in hp_signs)}</p>
+<p>The <a href="{{up}}learn/indicators/#homophone">indicators guide</a> shows them next to the signposts for every other
+trick.</p>
+<h2>What our clues show</h2>
+<ul class="body">
+<li><strong>They are rare.</strong> {hp_n} of our {n_clues:,} checked clues ({pct(hp_n, n_clues)}%) are homophones,
+and they fill {hp_ent} of the {n_ent:,} answers in the app's minis. Learn the signposts and you will spot them.</li>
+<li><strong>The definition usually comes first.</strong> In {hp_pos.get("start", 0)} of {hp_n}
+({pct(hp_pos.get("start", 0), hp_n)}%) it sits at the start of the clue.</li>
+<li><strong>They run long.</strong> They average {hp_words:.1f} words, against {all_words:.1f} for all clues,
+because many sound signposts are two or three words long.</li>
+</ul>
+<h2>Which word gets sounded?</h2>
+<p>This is where homophone clues trip people up. Both words in the pair are real words, so you can end up with the
+right sound and the wrong spelling. Three checks settle it:</p>
+<ol class="body">
+<li><strong>The signpost sits by the sounded word.</strong> It works on the words next to it. In
+<em>As heard, naked grizzly (4)</em> it works on <em>naked</em> (BARE), and the answer is BEAR. When a signpost sits
+between the two halves it could touch either one, and the next two checks decide.</li>
+<li><strong>The definition picks the spelling.</strong> Write the word that matches the definition, not the one in
+the wordplay. <em>Grizzly</em> is BEAR, not BARE.</li>
+<li><strong>Count the letters.</strong> Some pairs differ in length, and the <a href="{{up}}learn/glossary/#enumeration">enumeration</a>
+decides at once.</li>
+</ol>
+<div class="tablewrap"><table class="two"><thead><tr><th>Wordplay word</th><th>Answer</th><th>Letters</th></tr></thead>
+<tbody>{pair_rows}</tbody></table></div>
+<p class="small">When the lengths match, only the definition can tell you which spelling to write.</p>
+<p>One more caution: some pairs sound alike only in some accents. CAUGHT and COURT match in most accents of England but
+not in most American ones. The pairs on this page sound the same in both.</p>
+<h2>Worked examples</h2>
+<p class="small">The <span class="d">underlined</span> part is the definition.</p>
+{"".join(HP_WORKED)}
+<h2>Now you try</h2>
+<p class="small">Four homophone clues. Type your answer, or take one hint at a time.</p>
+{"".join(HP_PRACTICE)}
+<p>Short clues with no signpost at all are often <a href="{{up}}learn/double-definitions/">double definitions</a>.
+New terms are in the <a href="{{up}}learn/glossary/#homophone">glossary</a>.</p>
+{app_card("homophones")}
+{more_guides(hp_path)}"""
+hp_ld = {"@context": "https://schema.org", "@graph": [article(hp_path, hp_title, hp_desc, TODAY),
+                                                     crumbs(hp_path, "Homophones")]}
+built.append(page(hp_path, hp_title, hp_desc, hp_body, "homophones", hp_ld))
 
 urls = ["", "daily/", "learn/"] + [b for b in built if b != "learn/"]
 (ROOT / "sitemap.xml").write_text(

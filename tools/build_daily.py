@@ -1,7 +1,9 @@
 """Build the web "cryptic clue of the day" from the app's own content pack.
 
 Writes daily/clues.json (one checked clue per day, the same for every visitor) and
-daily/index.html. The home page loads the same widget (daily/daily.js). Only gentle and
+daily/index.html. The home page loads the same widget (daily/daily.js). The page also carries
+the clues that have already had their day, with worked answers, as plain HTML; daily.js adds the
+days since the last build. Never bake in today's or tomorrow's clue. Only gentle and
 standard clues (difficulty <= 2.5) are used, never the lesson clues already on the learn
 pages, with clue types spread out so two days in a row rarely share a trick.
 
@@ -13,6 +15,7 @@ import random
 import re
 import sqlite3
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # works under python -I too
@@ -77,11 +80,40 @@ assert len(out) == DAYS, len(out)
 (ROOT / "daily/clues.json").write_text(
     json.dumps({"start": START, "clues": out}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
+# Past clues, newest first. The last one baked in is two days old, so that it is over in every time zone.
+day1 = date.fromisoformat(START)
+last = (date.today() - day1).days - 1      # its number: clue No. 1 ran on START
+assert 1 <= last <= DAYS
+e = html.escape
+
+
+def long_date(no):
+    d = day1 + timedelta(days=no - 1)
+    return f"{d.day} {d:%B %Y}"
+
+
+def past(no):
+    c = out[no - 1]
+    a, b, z = c["parts"]
+    steps = "".join(f"<li>{e(t)}</li>" for t in c["steps"])
+    return (f'<li class="clue"><p class="small">No. {no} · {long_date(no)}</p>'
+            f'<p class="ct">{e(a)}{e(b)}{e(z)} <span class="en">{e(c["en"])}</span></p>'
+            f'<details><summary>Answer and how it works</summary><p class="ans">{e(c["answer"])}</p>'
+            f'<p class="small">Type of clue: {e(c["type"].lower())}. Definition: “{e(b.strip() or "the two halves")}”.</p>'
+            f'<ol class="steps">{steps}</ol></details></li>')
+
+
+past_html = "\n".join(past(no) for no in range(last, max(0, last - 60), -1))
+w = out[5]  # the worked example in the page text below: No. 6, 10 December 2026
+assert (w["answer"], "".join(w["parts"]), w["en"]) == ("TREAT", "Time right to eat, a delight", "(5)") and last >= 6
+assert all(c["en"] == "(5)" for c in out)  # the page says every answer has five letters
+
 IOS = "https://apps.apple.com/app/id6832075752"
 PLAY = "https://play.google.com/store/apps/details?id=com.idealai.cryptic&amp;utm_source=cryptic-site&amp;utm_campaign=daily"
-TITLE = "Cryptic Clue of the Day: Today's Cryptic Crossword Clue, with Hints"
-DESC = ("A new cryptic crossword clue every day, free. Solve it, or take one hint at a time: "
-        "the definition, then the wordplay, then the full explanation.")
+TITLE = "Cryptic Clue of the Day: Free Daily Cryptic Crossword Clue"
+DESC = ("Play today's cryptic clue of the day, free. Take one hint at a time, then read the worked answer. "
+        "Earlier clues with answers below. New at midnight.")
+assert len(TITLE) <= 60 and len(DESC) <= 155
 BASE = "https://nalhamzy.github.io/cryptic/"
 doc = f"""<!doctype html>
 <html lang="en-GB">
@@ -103,18 +135,39 @@ doc = f"""<!doctype html>
 <body>
 {app_bar("../")}
 <header class="top"><a class="brand" href="../">Cryptic Daily</a>
-<nav><a href="../daily/" aria-current="page">Daily clue</a><a href="../learn/">Learn</a><a href="../learn/abbreviations/">Abbreviations</a></nav></header>
+<nav><a href="../daily/" aria-current="page">Clue of the day</a><a href="../learn/">Learn</a><a href="../learn/abbreviations/">Abbreviations</a></nav></header>
 <main>
 <p class="kicker">Free · new every day</p>
 <h1>Cryptic clue of the day</h1>
-<p class="lead">One cryptic crossword clue a day. Solve it cold, or take one hint at a time.</p>
+<p class="lead">One cryptic crossword clue a day, with a five-letter answer. Solve it cold, or take one hint at a time.</p>
 <div id="today"><noscript><p>Turn on JavaScript to play today's clue.</p></noscript></div>
 <aside class="app"><img src="../icon.png" width="64" height="64" alt="">
 <div><b>Want a whole puzzle?</b>
 <p>Cryptic Daily gives you a 5×5 cryptic mini every day and a coach that explains any clue step by step. Free to play, no ads.</p>
 <div class="row"><a class="btn" href="{IOS}">App Store</a><a class="btn" href="{PLAY}">Google Play</a></div></div></aside>
-<h2>How the hints work</h2>
-<p>Every cryptic clue has two halves: a plain <span class="d">definition</span> at one end, and wordplay that builds the same answer. The first hint underlines the definition. The next ones walk through the wordplay. New to cryptics? <a href="../learn/">Start with the free beginner's guide</a>.</p>
+<h2>A clue of the day, worked</h2>
+<p>This was clue No. 6, on 10 December 2026. It shows the routine that cracks most daily clues.</p>
+<figure class="clue"><p class="ct">Time right to eat, <span class="d">a delight</span> <span class="en">(5)</span></p>
+<ol class="steps"><li><b>Count.</b> The (5) means one word of five letters.</li>
+<li><b>Try each end as the definition.</b> It is always the first or the last few words, apart from a rare clue that is all definition. Here “a delight” at the end could stand alone as a meaning.</li>
+<li><b>Build from what is left:</b> “Time right to eat”. Crosswords shorten time to T and right to R. The word “eat” is used as it is.</li>
+<li><b>Join the parts and check:</b> T + R + EAT = TREAT. A treat is a delight, and it has five letters. Both halves agree, so it is right.</li></ol>
+<p class="ans">TREAT</p></figure>
+<p>That trick is called a <a href="../learn/charades/">charade</a>: short pieces in a row. The other daily clues mostly use <a href="../learn/anagrams/">anagrams</a>, <a href="../learn/hidden-words/">hidden words</a>, first letters, <a href="../learn/double-definitions/">double definitions</a>, <a href="../learn/containers/">containers</a> and <a href="../learn/homophones/">homophones</a>. If you cannot see where to start, read <a href="../learn/find-the-definition/">how to find the definition</a> or the <a href="../learn/">beginner's guide to cryptic clues</a>.</p>
+<h2>Earlier clues of the day, with answers</h2>
+<p>Missed a day? Try these first, then open the answer. Newest at the top.</p>
+<ol class="past" id="past" data-last="{last}">
+{past_html}
+</ol>
+<h2>Questions</h2>
+<h3>When does the clue change?</h3>
+<p>At midnight where you are. Everyone gets the same clue on the same date, so you can compare with a friend.</p>
+<h3>Is it free?</h3>
+<p>Yes. The clue, every hint and the answer are free, with no sign-up. Your streak is kept in this browser only.</p>
+<h3>How do the hints work?</h3>
+<p>The first hint underlines the <span class="d">definition</span>. The next ones walk through the wordplay and stop one step short of the answer. “Show the answer” opens the full explanation.</p>
+<h3>Where do the clues come from?</h3>
+<p>They were written for our own Cryptic Daily app, and each one is checked letter by letter. They are on the gentle side: if you want a small grid as well, read <a href="../learn/mini-cryptic-crossword/">how to solve a 5×5 mini cryptic</a>.</p>
 </main>
 <footer>
 <p>Clues from <a href="../">Cryptic Daily</a>. Every clue is checked letter by letter before it ships.</p>
@@ -124,6 +177,7 @@ doc = f"""<!doctype html>
 </html>
 """
 (ROOT / "daily/index.html").write_text(doc, encoding="utf-8")
+assert f"No. {last + 1} " not in doc and f'class="ans">{out[last]["answer"]}<' not in doc
 
 sm = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
 if f"{BASE}daily/" not in sm:

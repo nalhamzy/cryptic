@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cryptic Daily: Crossword Coach</title>
+<title>Cryptic Daily: Daily Cryptic Crossword with a Coach</title>
 <link rel="canonical" href="https://nalhamzy.github.io/cryptic/">
 <meta name="google-site-verification" content="Y-gsYqESch3gqy-c6D6JP-3armjiHIMPgX2_01axOE8">
 <link rel="icon" href="icon.png">
-<meta name="description" content="One elegant daily cryptic crossword with a built-in coach that teaches you cryptics from zero.">
+<meta name="description" content="Cryptic Daily is a free app with a small cryptic crossword every day and a coach that explains each clue. Play today's cryptic clue here, no sign-up.">
 <style>
   :root { --ink:#181710; --paper:#F7F3EB; --accent:#942A3C; --gold:#F5B942; --cell:#CFE3FF; }
   @media (prefers-color-scheme: dark) { :root { --ink:#F2F1EC; --paper:#111318; } }
   * { box-sizing:border-box }
   body { margin:0; background:var(--paper); color:var(--ink); font:17px/1.55 -apple-system, "Segoe UI", Roboto, sans-serif; }
   main { max-width:720px; margin:0 auto; padding:48px 20px 64px; }
-  h1 { font-family: Georgia, "Times New Roman", serif; font-size:44px; line-height:1.1; margin:0 0 12px }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size:clamp(32px,8vw,44px); text-wrap:balance; line-height:1.1; margin:0 0 12px }
   h2 { font-family: Georgia, serif; font-size:26px; margin:40px 0 8px }
   .lead { font-size:20px; opacity:.85 }
   .grid { display:grid; grid-template-columns:repeat(5,44px); gap:4px; background:var(--ink); padding:4px; border-radius:10px; width:max-content; margin:28px 0 }
@@ -58,13 +58,13 @@ gtag("config","G-LGG5NC67BR",{allow_google_signals:false,allow_ad_personalizatio
 <script>document.querySelectorAll('.appbar a[data-gs]').forEach(function(a){a.addEventListener('click',function(){if(typeof gtag==='function')gtag('event','store_click',{store:a.getAttribute('data-gs'),placement:'top_bar'});});});</script>
 <!-- /app-top-bar -->
 <main>
-  <h1>Cryptic Daily</h1>
+  <h1>Cryptic Daily: a daily cryptic crossword with a coach</h1>
   <p class="lead">One elegant daily cryptic crossword — with a coach that explains any clue, step by step, and teaches you cryptics from zero.</p>
   <p><a class="btn" href="https://apps.apple.com/app/apple-store/id6832075752?pt=118712129&amp;ct=home-hero&amp;mt=8">App Store</a><a class="btn" href="https://play.google.com/store/apps/details?id=com.idealai.cryptic&amp;utm_source=cryptic-site&amp;utm_campaign=home-hero">Google Play</a></p>
 
-  <h2 style="margin-top:28px">Try today's cryptic clue</h2>
+  <h2 style="margin-top:28px">Cryptic clue of the day</h2>
   <div id="today"></div>
-  <p class="muted"><a href="daily/" style="color:inherit">A new clue every day</a> · <a href="learn/" style="color:inherit">How cryptic clues work</a></p>
+  <p class="muted"><a href="daily/" style="color:inherit">Earlier clues of the day, with answers</a> · <a href="learn/" style="color:inherit">How cryptic clues work</a></p>
 
   <div class="grid" aria-hidden="true">
     <div>B</div><div>E</div><div>A</div><div>C</div><div>H</div>
@@ -92,7 +92,7 @@ gtag("config","G-LGG5NC67BR",{allow_google_signals:false,allow_ad_personalizatio
 
   <h2>New to cryptics? Start here, free</h2>
   <ul>
-    <li><a href="daily/">Cryptic clue of the day</a>: one new clue, every day</li>
+    <li><a href="daily/">Cryptic clue of the day</a>: a new clue every day, a worked example and the earlier clues with answers</li>
     <li><a href="learn/">How to solve cryptic crosswords: a beginner's guide</a></li>
     <li><a href="learn/anagrams/">Anagram clues</a> · <a href="learn/hidden-words/">Hidden words</a> · <a href="learn/charades/">Charades</a> · <a href="learn/containers/">Containers</a></li>
     <li><a href="learn/abbreviations/">Cryptic crossword abbreviations</a>: the 80 you will meet most</li>

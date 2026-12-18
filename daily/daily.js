@@ -69,7 +69,19 @@
       '<ol>' + steps + '</ol><p class="dq-a" hidden>' + esc(c.answer) + '</p>' +
       '<p class="dq-s" hidden>The surface: ' + esc(c.surface) + '</p>' +
       '<div class="dq-done" hidden></div></div>';
-    if (day > 0) {
+    var past = document.getElementById('past');
+    if (past) {
+      // The page itself lists earlier clues up to its last build; add the days since then, newest on top.
+      for (var k = Math.max(+past.getAttribute('data-last') + 1, num - 30); k < num; k++) {
+        var o = data.clues[(k - 1) % n];
+        var when = new Date(start.getFullYear(), start.getMonth(), start.getDate() + k - 1)
+          .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+        past.insertAdjacentHTML('afterbegin', '<li class="clue"><p class="small">No. ' + k + ' · ' + esc(when) + '</p><p class="ct">' +
+          esc(o.parts.join('')) + ' <span class="en">' + esc(o.en) + '</span></p><details><summary>Answer and how it works</summary><p class="ans">' +
+          esc(o.answer) + '</p><p class="small">Type of clue: ' + esc(o.type.toLowerCase()) + '. Definition: “' + esc(o.parts[1].trim() || 'the two halves') +
+          '”.</p><ol class="steps">' + o.steps.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></details></li>');
+      }
+    } else if (day > 0) {
       var y = data.clues[(day - 1) % n];
       host.insertAdjacentHTML('beforeend', '<details class="dq-y"><summary>Yesterday’s clue and answer</summary><p>“' +
         esc(y.parts.join('')) + ' ' + esc(y.en) + '”: <b>' + esc(y.answer) + '</b>. ' + esc(y.steps[y.steps.length - 1]) + '</p></details>');

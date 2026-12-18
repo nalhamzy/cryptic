@@ -49,6 +49,9 @@ button{font:inherit;font-weight:600;cursor:pointer;border-radius:10px;padding:9p
 .app-only{color:var(--mute)}
 .app-only span{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-inline-start:4px}
 .next{margin:24px 0}
+.past{list-style:none;padding:0;margin:12px 0}
+.past details summary{cursor:pointer;color:var(--accent);font-weight:600;padding:6px 0}
+.past .small{margin:0 0 4px}
 .find{display:flex;gap:10px;align-items:center;margin:16px 0}
 .find input{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);flex:1;min-width:0}
 .tablewrap{overflow-x:auto}

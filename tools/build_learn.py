@@ -204,7 +204,7 @@ def page(path, title, desc, body, campaign, ld=None):
 <body>
 {app_bar(up)}
 <header class="top"><a class="brand" href="{up}">Cryptic Daily</a>
-<nav><a href="{up}daily/">Daily clue</a><a href="{up}learn/">Learn</a><a href="{up}learn/abbreviations/">Abbreviations</a></nav></header>
+<nav><a href="{up}daily/">Clue of the day</a><a href="{up}learn/">Learn</a><a href="{up}learn/abbreviations/">Abbreviations</a></nav></header>
 <main>
 {body}
 </main>
@@ -1132,10 +1132,18 @@ hp_ld = {"@context": "https://schema.org", "@graph": [article(hp_path, hp_title,
                                                      crumbs(hp_path, "Homophones")]}
 built.append(page(hp_path, hp_title, hp_desc, hp_body, "homophones", hp_ld))
 
+# Last real change of the hand-written home page and the clue page (build_daily.py rebuilds it).
+LASTMOD = {"": "2026-12-19", "daily/": "2026-12-19"}
+
+
+def lastmod(u):
+    return f"<lastmod>{LASTMOD[u]}</lastmod>" if u in LASTMOD else ""
+
+
 urls = ["", "daily/", "learn/"] + [b for b in built if b != "learn/"]
 (ROOT / "sitemap.xml").write_text(
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-    + "".join(f"  <url><loc>{BASE}{u}</loc></url>\n" for u in dict.fromkeys(urls)) + "</urlset>\n",
+    + "".join(f"  <url><loc>{BASE}{u}</loc>{lastmod(u)}</url>\n" for u in dict.fromkeys(urls)) + "</urlset>\n",
     encoding="utf-8")
 (ROOT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {BASE}sitemap.xml\n", encoding="utf-8")
 print("built:", ", ".join(built))

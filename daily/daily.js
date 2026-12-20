@@ -71,6 +71,8 @@
       '<div class="dq-done" hidden></div></div>';
     var past = document.getElementById('past');
     if (past) {
+      var LESSON = { 'Anagram': 'anagrams', 'Hidden word': 'hidden-words', 'Charade': 'charades', 'Container': 'containers',
+        'Double definition': 'double-definitions', 'Homophone': 'homophones' }; // the other tricks: the signpost list
       // The page itself lists earlier clues up to its last build; add the days since then, newest on top.
       for (var k = Math.max(+past.getAttribute('data-last') + 1, num - 30); k < num; k++) {
         var o = data.clues[(k - 1) % n];
@@ -78,7 +80,7 @@
           .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
         past.insertAdjacentHTML('afterbegin', '<li class="clue"><p class="small">No. ' + k + ' · ' + esc(when) + '</p><p class="ct">' +
           esc(o.parts.join('')) + ' <span class="en">' + esc(o.en) + '</span></p><details><summary>Answer and how it works</summary><p class="ans">' +
-          esc(o.answer) + '</p><p class="small">Type of clue: ' + esc(o.type.toLowerCase()) + '. Definition: “' + esc(o.parts[1].trim() || 'the two halves') +
+          esc(o.answer) + '</p><p class="small">Type of clue: <a href="../learn/' + (LESSON[o.type] || 'indicators') + '/">' + esc(o.type.toLowerCase()) + '</a>. Definition: “' + esc(o.parts[1].trim() || 'the two halves') +
           '”.</p><ol class="steps">' + o.steps.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol></details></li>');
       }
     } else if (day > 0) {

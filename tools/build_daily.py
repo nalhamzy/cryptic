@@ -15,6 +15,7 @@ import random
 import re
 import sqlite3
 import sys
+from collections import Counter
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -92,6 +93,16 @@ def long_date(no):
     return f"{d.day} {d:%B %Y}"
 
 
+# Where each trick is taught on the site (the glossary covers the ones without a page of their own).
+LESSON = {"Anagram": "anagrams/", "Hidden word": "hidden-words/", "Charade": "charades/", "Container": "containers/",
+          "Double definition": "double-definitions/", "Homophone": "homophones/", "Initial letters": "indicators/",
+          "Alternate letters": "indicators/", "Deletion": "indicators/"}
+
+
+def trick(t, text=None):
+    return f'<a href="../learn/{LESSON[t]}">{e(text or t.lower())}</a>'
+
+
 def past(no):
     c = out[no - 1]
     a, b, z = c["parts"]
@@ -99,7 +110,7 @@ def past(no):
     return (f'<li class="clue"><p class="small">No. {no} · {long_date(no)}</p>'
             f'<p class="ct">{e(a)}{e(b)}{e(z)} <span class="en">{e(c["en"])}</span></p>'
             f'<details><summary>Answer and how it works</summary><p class="ans">{e(c["answer"])}</p>'
-            f'<p class="small">Type of clue: {e(c["type"].lower())}. Definition: “{e(b.strip() or "the two halves")}”.</p>'
+            f'<p class="small">Type of clue: {trick(c["type"])}. Definition: “{e(b.strip() or "the two halves")}”.</p>'
             f'<ol class="steps">{steps}</ol></details></li>')
 
 
@@ -108,11 +119,62 @@ w = out[5]  # the worked example in the page text below: No. 6, 10 December 2026
 assert (w["answer"], "".join(w["parts"]), w["en"]) == ("TREAT", "Time right to eat, a delight", "(5)") and last >= 6
 assert all(c["en"] == "(5)" for c in out)  # the page says every answer has five letters
 
+# How often each trick comes up in the year of daily clues, and what gives it away.
+LOOK = [("Hidden word", "The answer sits whole inside the clue, next to a word like “in”, “part of” or “some”."),
+        ("Anagram", "A word that means change or disorder, usually next to exactly five letters."),
+        ("Charade", "Short pieces in a row. Small words often shrink: time to T, right to R."),
+        ("Initial letters", "“Initially”, “first” or “at first”: take the first letters."),
+        ("Double definition", "A very short clue that gives the same answer twice, with no signpost."),
+        ("Alternate letters", "“Oddly”, “evenly” or “regularly”: take every other letter.")]
+n_type = Counter(c["type"] for c in out)
+rest = sum(n for t, n in n_type.items() if t not in dict(LOOK))
+assert n_type["Container"] and n_type["Homophone"] and [t for t, _ in LOOK] == [t for t, _ in n_type.most_common(len(LOOK))]
+tricks_html = "".join(f"<tr><td>{trick(t, t)}</td><td>{n_type[t]}</td><td>{e(look)}</td></tr>" for t, look in LOOK)
+
+# One free 5x5 grid to solve on the page. Written for the web, not taken from the app: six original clues, checked here.
+# (number, direction, row, column, answer, type, clue before / definition / after, proof, steps)
+GRID = [
+    (1, "across", 0, 0, "STONE", "Anagram", ("Notes rewritten in ", "rock", ""), ("anagram", "NOTES"),
+     ["The definition is “rock”, at the end.", "“rewritten” tells you to rearrange the letters of NOTES.", "NOTES rearranged gives STONE."]),
+    (4, "across", 2, 0, "EVENT", "Hidden word", ("", "Occasion", " found in seven tents"), ("hidden", "seven tents"),
+     ["The definition is “Occasion”, at the start.", "“found in” tells you the answer is hidden in “seven tents”.", "sEVEN Tents hides EVENT."]),
+    (5, "across", 4, 0, "TRAIN", "Container", ("Artist inside tin ", "coach", ""), ("container", "TIN", "RA"),
+     ["The definition is “coach”: to coach someone is to teach them.", "An artist is RA in crosswords (a Royal Academician). “inside” puts those letters into TIN.", "T(RA)IN gives TRAIN."]),
+    (1, "down", 0, 0, "SHEET", "Charade", ("She and film alien get ", "a piece of paper", ""), ("join", "SHE", "ET"),
+     ["The definition is “a piece of paper”, at the end.", "“She” stays as SHE. The film alien is ET.", "SHE + ET gives SHEET."]),
+    (2, "down", 0, 2, "OPERA", "Charade", ("Work time for ", "sung drama", ""), ("join", "OP", "ERA"),
+     ["The definition is “sung drama”, at the end.", "A musical work is an opus, shortened to OP. A long time is an ERA.", "OP + ERA gives OPERA."]),
+    (3, "down", 0, 4, "EATEN", "Homophone", ("", "Swallowed", " by a famous school, we hear"), ("sounds like", "ETON"),
+     ["The definition is “Swallowed”, at the start.", "“we hear” tells you to say a word aloud: the famous school is Eton.", "Eton sounds like EATEN."]),
+]
+cells = {}
+for no, way, row, col, a, t, parts, proof, steps in GRID:
+    kind, src = proof[0], "".join(proof[1:]).replace(" ", "").upper()
+    assert len(a) == 5 and {"anagram": sorted(src) == sorted(a), "hidden": a in src and a not in proof[1].upper().split(),
+                            "container": proof[1][0] + proof[-1] + proof[1][1:] == a, "join": src == a, "sounds like": True}[kind], a
+    for i, ch in enumerate(a):
+        k = (row + i, col) if way == "down" else (row, col + i)
+        assert cells.setdefault(k, ch) == ch, (a, k)  # every crossing agrees
+    assert not con.execute("select count(*) from clues where upper(clue)=? or (upper(answer)=? and primary_type=?)",
+                           ("".join(parts).upper(), a, t)).fetchone()[0], a  # not one of the app's clues
+assert len(cells) == 21
+
+
+def grid_clue(g):
+    no, way, row, col, a, t, (b, d, z), _, steps = g
+    return (f'<li data-no="{no}" data-way="{way}" data-row="{row}" data-col="{col}" data-a="{a}"><p class="ct"><b>{no}</b> '
+            f'{e(b)}<span class="gd">{e(d)}</span>{e(z)} <span class="en">(5)</span></p>'
+            f'<details><summary>Answer and how it works</summary><p class="ans">{a}</p><p class="small">Type of clue: {trick(t)}.</p>'
+            f'<ol class="steps">{"".join(f"<li>{e(x)}</li>" for x in steps)}</ol></details></li>')
+
+
+grid_html = "".join(f'<h3>{way.title()}</h3><ol class="gclues">{"".join(grid_clue(g) for g in GRID if g[1] == way)}</ol>' for way in ("across", "down"))
+
 IOS = "https://apps.apple.com/app/id6832075752"
 PLAY = "https://play.google.com/store/apps/details?id=com.idealai.cryptic&amp;utm_source=cryptic-site&amp;utm_campaign=daily"
 TITLE = "Cryptic Clue of the Day: Free Daily Cryptic Crossword Clue"
-DESC = ("Play today's cryptic clue of the day, free. Take one hint at a time, then read the worked answer. "
-        "Earlier clues with answers below. New at midnight.")
+DESC = ("Play today's cryptic crossword clue free, with hints and a worked answer. "
+        "Then solve a small 5×5 cryptic crossword on the page. New clue at midnight.")
 assert len(TITLE) <= 60 and len(DESC) <= 155
 BASE = "https://nalhamzy.github.io/cryptic/"
 doc = f"""<!doctype html>
@@ -140,9 +202,15 @@ doc = f"""<!doctype html>
 <p class="kicker">Free · new every day</p>
 <h1>Cryptic clue of the day</h1>
 <p class="lead">One cryptic crossword clue a day, with a five-letter answer. Solve it cold, or take one hint at a time.</p>
+<p>This is a single clue, not a full crossword. Want a grid? <a href="#grid">Solve a small 5×5 cryptic crossword</a> further down this page.</p>
 <div id="today"><noscript><p>Turn on JavaScript to play today's clue.</p></noscript></div>
+<h2 id="grid">Solve a small cryptic crossword: 5×5, six clues</h2>
+<p>A free practice grid to play here. It stays the same from day to day. Tap a square and type; tap it again to change direction.</p>
+<div id="play"></div>
+{grid_html}
+<p>New to grids? Read <a href="../learn/mini-cryptic-crossword/">how to solve a 5×5 mini cryptic</a>: which clue to start with, and how the crossing letters help.</p>
 <aside class="app"><img src="../icon.png" width="64" height="64" alt="">
-<div><b>Want a whole puzzle?</b>
+<div><b>Want a new grid every day?</b>
 <p>Cryptic Daily gives you a 5×5 cryptic mini every day and a coach that explains any clue step by step. Free to play, no ads.</p>
 <div class="row"><a class="btn" href="{IOS}">App Store</a><a class="btn" href="{PLAY}">Google Play</a></div></div></aside>
 <h2>A clue of the day, worked</h2>
@@ -153,7 +221,11 @@ doc = f"""<!doctype html>
 <li><b>Build from what is left:</b> “Time right to eat”. Crosswords shorten time to T and right to R. The word “eat” is used as it is.</li>
 <li><b>Join the parts and check:</b> T + R + EAT = TREAT. A treat is a delight, and it has five letters. Both halves agree, so it is right.</li></ol>
 <p class="ans">TREAT</p></figure>
-<p>That trick is called a <a href="../learn/charades/">charade</a>: short pieces in a row. The other daily clues mostly use <a href="../learn/anagrams/">anagrams</a>, <a href="../learn/hidden-words/">hidden words</a>, first letters, <a href="../learn/double-definitions/">double definitions</a>, <a href="../learn/containers/">containers</a> and <a href="../learn/homophones/">homophones</a>. If you cannot see where to start, read <a href="../learn/find-the-definition/">how to find the definition</a> or the <a href="../learn/">beginner's guide to cryptic clues</a>.</p>
+<p>That trick is called a <a href="../learn/charades/">charade</a>: short pieces in a row.</p>
+<h2>Which trick is today's clue?</h2>
+<p>Most daily clues use one of six tricks. The middle column counts them in our {DAYS} daily clues, next to what gives each one away. Tap a trick to learn it, with practice clues or a list of its signpost words.</p>
+<div class="tablewrap"><table class="two tricks"><thead><tr><th>Trick</th><th>Clues</th><th>What to look for</th></tr></thead><tbody>{tricks_html}</tbody></table></div>
+<p>The other {rest} are <a href="../learn/containers/">containers</a>, <a href="../learn/homophones/">homophones</a> and a deletion. If you cannot see where to start, read <a href="../learn/find-the-definition/">how to find the definition</a>, look up a short word in the <a href="../learn/abbreviations/">abbreviations list</a>, or begin with the <a href="../learn/">beginner's guide to cryptic clues</a>.</p>
 <h2>Earlier clues of the day, with answers</h2>
 <p>Missed a day? Try these first, then open the answer. Newest at the top.</p>
 <ol class="past" id="past" data-last="{last}">
@@ -162,17 +234,20 @@ doc = f"""<!doctype html>
 <h2>Questions</h2>
 <h3>When does the clue change?</h3>
 <p>At midnight where you are. Everyone gets the same clue on the same date, so you can compare with a friend.</p>
+<h3>Is this a full daily cryptic crossword?</h3>
+<p>No. It is one clue a day, which takes a few minutes. The 5×5 grid above is a fixed practice puzzle. The Cryptic Daily app has a new 5×5 grid each day, and today's is free.</p>
 <h3>Is it free?</h3>
 <p>Yes. The clue, every hint and the answer are free, with no sign-up. Your streak is kept in this browser only.</p>
 <h3>How do the hints work?</h3>
 <p>The first hint underlines the <span class="d">definition</span>. The next ones walk through the wordplay and stop one step short of the answer. “Show the answer” opens the full explanation.</p>
 <h3>Where do the clues come from?</h3>
-<p>They were written for our own Cryptic Daily app, and each one is checked letter by letter. They are on the gentle side: if you want a small grid as well, read <a href="../learn/mini-cryptic-crossword/">how to solve a 5×5 mini cryptic</a>.</p>
+<p>They were written for our own Cryptic Daily app, and each one is checked letter by letter. They are on the gentle side. The six clues in the practice grid were written for this page.</p>
 </main>
 <footer>
 <p>Clues from <a href="../">Cryptic Daily</a>. Every clue is checked letter by letter before it ships.</p>
 <p><a href="../privacy.html">Privacy</a> · <a href="../support.html">Support</a> · © Ideal Intelligence</p></footer>
 <script src="daily.js" defer></script>
+<script src="grid.js" defer></script>
 </body>
 </html>
 """

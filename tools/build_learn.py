@@ -636,7 +636,7 @@ proper way: the definition and the wordplay must both agree.</li>
 <li><strong>Work back across.</strong> Downs fill the same squares, so a solved down confirms three across letters
 in turn. A wrong across shows up fast because a down stops making sense.</li>
 </ol>
-<p>Want a clue to try now? Play the <a href="{{up}}daily/">cryptic clue of the day</a>, or start the
+<p>Want to try one now? <a href="{{up}}daily/#grid">Solve a free 5×5 cryptic crossword</a> in your browser, play the <a href="{{up}}daily/">cryptic clue of the day</a>, or start the
 <a href="{{up}}learn/">free beginner's lessons</a>, each with practice clues and step-by-step hints.</p>
 {app_card("mini-cryptic-crossword")}
 {more_guides(mc_path)}"""
@@ -1133,7 +1133,7 @@ hp_ld = {"@context": "https://schema.org", "@graph": [article(hp_path, hp_title,
 built.append(page(hp_path, hp_title, hp_desc, hp_body, "homophones", hp_ld))
 
 # Last real change of the hand-written home page and the clue page (build_daily.py rebuilds it).
-LASTMOD = {"": "2026-12-19", "daily/": "2026-12-19"}
+LASTMOD = {"": "2026-12-20", "daily/": "2026-12-20", "learn/mini-cryptic-crossword/": "2026-12-20"}
 
 
 def lastmod(u):

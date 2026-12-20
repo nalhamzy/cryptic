@@ -97,3 +97,18 @@ table.ana td.m{font:600 16px ui-monospace,Consolas,monospace;letter-spacing:.06e
 .shuf input{flex:1 1 160px;min-width:0;font:600 18px ui-monospace,Consolas,monospace;letter-spacing:.12em;text-transform:uppercase;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink)}
 .tiles{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;margin:10px 0 0}
 .tiles span{width:40px;height:40px;display:grid;place-items:center;background:var(--cell);color:#181710;font:700 20px Georgia,serif;border-radius:6px}
+.gp{margin:14px 0 6px}
+.gp-g{display:grid;grid-template-columns:repeat(5,minmax(0,58px));gap:3px;background:#181710;padding:3px;width:max-content;max-width:100%;border-radius:8px}
+.gp-g span{position:relative;display:block;width:58px;max-width:100%;aspect-ratio:1}
+.gp-g i{position:absolute;top:3px;left:5px;font:600 11px/1 -apple-system,"Segoe UI",sans-serif;font-style:normal;color:#181710;pointer-events:none}
+.gp-g input{width:100%;height:100%;border:0;border-radius:0;padding:6px 0 0;text-align:center;background:#FFFDF8;color:#181710;font:700 26px Georgia,serif;text-transform:uppercase;caret-color:transparent}
+.gp-g input.on{background:#CFE3FF}.gp-g input:focus{background:#F5B942;outline:none}
+.gp-g input.bad{color:#b3261e;text-decoration:line-through}
+.gp-c{font:20px/1.4 Georgia,serif;margin:12px 0 8px;min-height:2.8em}
+.gp-c .gd.on{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
+.gp .steps:empty{display:none}
+.gclues{list-style:none;padding:0;margin:6px 0}.gclues>li{border-top:1px solid var(--line);padding:8px 0}
+.gclues .ct{margin:0;font-size:19px}.gclues details summary{cursor:pointer;color:var(--accent);font-weight:600;padding:8px 0}
+.gclues .small{margin:0}
+table.tricks td:nth-child(2){white-space:nowrap}
+@media (max-width:480px){table.tricks th,table.tricks td{padding:6px 6px}}

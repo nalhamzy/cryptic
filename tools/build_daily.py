@@ -208,6 +208,7 @@ doc = f"""<!doctype html>
 <p>A free practice grid to play here. It stays the same from day to day. Tap a square and type; tap it again to change direction.</p>
 <div id="play"></div>
 {grid_html}
+<p>Want more? <a href="../learn/easy-cryptic-crosswords/">Six easy cryptic crosswords</a> to play or print, with every answer explained.</p>
 <p>New to grids? Read <a href="../learn/mini-cryptic-crossword/">how to solve a 5×5 mini cryptic</a>: which clue to start with, and how the crossing letters help.</p>
 <aside class="app"><img src="../icon.png" width="64" height="64" alt="">
 <div><b>Want a new grid every day?</b>

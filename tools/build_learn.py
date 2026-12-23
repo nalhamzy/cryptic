@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # works under python -I too
 from app_bar import bar as app_bar  # noqa: E402  the top 'get the app' bar
+import easy_grids  # noqa: E402  the six printable beginner puzzles
 
 # Google Analytics 4 (studio property, ID G-LGG5NC67BR): goes once in every page <head>.
 GA_TAG = """<!-- Google Analytics 4: property "Ideal Intelligence web sites", stream "All studio web sites", ID G-LGG5NC67BR.
@@ -159,7 +160,8 @@ def course_nav(current):
     return '<nav class="course" aria-label="Lessons"><ol>' + "".join(items) + "</ol></nav>"
 
 
-GUIDE_LINKS = [("learn/glossary/", "Glossary of cryptic crossword terms"),
+GUIDE_LINKS = [("learn/easy-cryptic-crosswords/", "Six easy cryptic crosswords to play or print, with answers explained"),
+               ("learn/glossary/", "Glossary of cryptic crossword terms"),
                ("learn/find-the-definition/", "How to find the definition in a cryptic clue"),
                ("learn/mini-cryptic-crossword/", "How to solve a 5×5 mini cryptic crossword"),
                ("learn/abbreviations/", "Cryptic crossword abbreviations: the 80 you will meet most"),
@@ -175,7 +177,7 @@ def more_guides(current):
 
 
 
-def page(path, title, desc, body, campaign, ld=None):
+def page(path, title, desc, body, campaign, ld=None, script="learn/learn.js"):
     if ld:  # new guide pages: keep the snippet whole
         assert len(title) <= 60 and len(desc) <= 155, (path, len(title), len(desc))
     depth = path.count("/")
@@ -211,7 +213,7 @@ def page(path, title, desc, body, campaign, ld=None):
 <footer>
 <p>Lessons and clues from <a href="{up}">Cryptic Daily</a>. Every clue is checked letter by letter before it ships.</p>
 <p><a href="{up}privacy.html">Privacy</a> · <a href="{up}support.html">Support</a> · © Ideal Intelligence</p></footer>
-<script src="{up}learn/learn.js" defer></script>
+<script src="{up}{script}" defer></script>
 </body>
 </html>
 """
@@ -636,7 +638,7 @@ proper way: the definition and the wordplay must both agree.</li>
 <li><strong>Work back across.</strong> Downs fill the same squares, so a solved down confirms three across letters
 in turn. A wrong across shows up fast because a down stops making sense.</li>
 </ol>
-<p>Want to try one now? <a href="{{up}}daily/#grid">Solve a free 5×5 cryptic crossword</a> in your browser, play the <a href="{{up}}daily/">cryptic clue of the day</a>, or start the
+<p>Want to try one now? <a href="{{up}}learn/easy-cryptic-crosswords/">Six easy 5×5 cryptic crosswords</a> are free to play here or print, with every answer explained. You can also play the <a href="{{up}}daily/">cryptic clue of the day</a>, or start the
 <a href="{{up}}learn/">free beginner's lessons</a>, each with practice clues and step-by-step hints.</p>
 {app_card("mini-cryptic-crossword")}
 {more_guides(mc_path)}"""
@@ -1132,8 +1134,65 @@ hp_ld = {"@context": "https://schema.org", "@graph": [article(hp_path, hp_title,
                                                      crumbs(hp_path, "Homophones")]}
 built.append(page(hp_path, hp_title, hp_desc, hp_body, "homophones", hp_ld))
 
+# ---------------------------------------------------------------------------------------
+# Six easy puzzles to play or print (2026-12-23). Clues and letter checks: tools/easy_grids.py.
+EC_LESSON = {"Anagram": "anagrams/", "Hidden word": "hidden-words/", "Charade": "charades/", "Container": "containers/",
+             "Double definition": "double-definitions/", "Homophone": "homophones/", "Initial letters": "indicators/#initials",
+             "Deletion": "indicators/#behead"}
+ec_n = easy_grids.check(con)
+ec_path = easy_grids.PATH
+ec_types = collections.Counter(c[1] for p in easy_grids.PUZZLES for c in p)
+ec_first = sum(c[1] in ("Anagram", "Hidden word") for c in easy_grids.PUZZLES[0])
+ec_title = "Easy Cryptic Crosswords for Beginners: Free to Print"
+ec_desc = ("Six free easy cryptic crosswords for beginners. Play them here with hints or print the PDF. "
+           "Every answer comes with a step-by-step explanation.")
+assert easy_grids.pdfs_are_current(), "the PDFs are older than the clues: run tools/easy_grids.py first"
+ec_nums = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+ec_mix = ", ".join(f'{ec_nums[n]} <a href="{{up}}learn/{EC_LESSON[t]}">{esc(t.lower())}</a> clue{"s" if n > 1 else ""}'
+                   for t, n in ec_types.most_common(4))
+ec_body = f"""<p class="kicker">Puzzles · free · no sign-up</p>
+<h1>Easy cryptic crosswords for beginners</h1>
+<p class="lead">Six small cryptic crosswords to play on this page or print. Each has six clues, and every answer is
+explained step by step.</p>
+<div class="row"><a class="btn" href="{easy_grids.PDFS[0][1]}">Print: A4 PDF</a><a class="btn ghost" href="{easy_grids.PDFS[1][1]}">Print: US Letter PDF</a></div>
+<p class="small">Two puzzles to a sheet, with the answers at the end. Print as many copies as you like for yourself, a class
+or a club.</p>
+<p>Go to puzzle: {" · ".join(f'<a href="#puzzle-{i}">{i}</a>' for i in range(1, 7))}</p>
+<h2>Before you start</h2>
+<ul class="body">
+<li><strong>Almost every clue has two halves.</strong> One is a plain <a href="{{up}}learn/find-the-definition/">definition</a>. It
+is always at the start or the end. The other half is wordplay that leads to the same answer.</li>
+<li><strong>Ignore the story.</strong> <em>Cooked trout for private teacher</em> has nothing to do with fish. “Cooked” tells you
+to rearrange the letters of TROUT.</li>
+<li><strong>Begin with the clues that show their letters.</strong> Look for five letters in a row to rearrange, or an answer
+hidden across two words. Puzzle 1 has {ec_nums[ec_first]} clues like that.</li>
+<li><strong>Use the crossings.</strong> Each answer shares three of its five letters with the words that cross it.</li>
+</ul>
+<p>To play here, tap a square and type. Tap it again to change direction. “Hint” first underlines the definition, then
+explains the wordplay. Your letters are saved in this browser.</p>
+{easy_grids.page_html(EC_LESSON)}
+<h2>Questions</h2>
+<h3>Are these real cryptic crosswords?</h3>
+<p>Yes. They follow the same rules as a newspaper cryptic, on a 5×5 grid instead of 15×15. The main tricks here are
+{ec_mix}.</p>
+<h3>Which puzzle is easiest?</h3>
+<p>Puzzle 1. After that they bring in more tricks, such as words that sound alike, first letters and words that lose their
+first letter. Puzzle 6 has the widest mix.</p>
+<h3>What should I try next?</h3>
+<p>Take the <a href="{{up}}daily/">cryptic clue of the day</a>, or read <a href="{{up}}learn/mini-cryptic-crossword/">how to solve
+a 5×5 mini cryptic</a>. If short forms such as S for “son” were new to you, keep the
+<a href="{{up}}learn/abbreviations/">list of common abbreviations</a> beside you.</p>
+<h3>Where do the puzzles come from?</h3>
+<p>We wrote these {ec_n} clues for this page. They are not in the Cryptic Daily app, which has its own puzzles.</p>
+{app_card("easy-cryptic-crosswords")}
+{more_guides(ec_path)}"""
+ec_ld = {"@context": "https://schema.org", "@graph": [article(ec_path, ec_title, ec_desc, "2026-12-23"),
+                                                     crumbs(ec_path, "Easy cryptic crosswords")]}
+built.append(page(ec_path, ec_title, ec_desc, ec_body, "easy-cryptic-crosswords", ec_ld, "daily/grid.js"))
+
 # Last real change of the hand-written home page and the clue page (build_daily.py rebuilds it).
-LASTMOD = {"": "2026-12-20", "daily/": "2026-12-20", "learn/mini-cryptic-crossword/": "2026-12-20"}
+LASTMOD = {"": "2026-12-23", "daily/": "2026-12-23", "learn/mini-cryptic-crossword/": "2026-12-23",
+           ec_path: "2026-12-23"}
 
 
 def lastmod(u):

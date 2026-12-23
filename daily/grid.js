@@ -1,11 +1,9 @@
-// The free 5x5 practice grid on the clue-of-the-day page. The clues, answers and steps are read from the page's own
-// HTML, so the list still works without this script. Progress stays in this browser.
+// The free 5x5 grids: one on the clue-of-the-day page, six on learn/easy-cryptic-crosswords/. The clues, answers and
+// steps are read from the page's own HTML, so the list still works without this script. Progress stays in this browser.
 (function () {
   'use strict';
-  var host = document.getElementById('play');
-  var rows = Array.prototype.slice.call(document.querySelectorAll('.gclues > li'));
+  var setUp = function (host, rows, KEY) {
   if (!host || rows.length !== 6) return;
-  var KEY = 'grid.1';
   var load = function () { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   var save = function () { try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) { /* private mode */ } };
   var kept = load();
@@ -75,7 +73,7 @@
     var ok = ids.every(function (id) { return box[id].value === right[id]; });
     msg.className = ok ? 'msg ok' : 'msg';
     msg.textContent = ok ? 'Solved. That is a whole cryptic crossword. Open any clue below to see how it works.' : 'The grid is full, but something is wrong. Press “Check letters”.';
-    if (ok && window.gtag) window.gtag('event', 'grid_solved');
+    if (ok && window.gtag) window.gtag('event', 'grid_solved', { grid: KEY });
   };
   var step = function (d) {
     var i = now.cells.indexOf(at) + d;
@@ -148,4 +146,10 @@
     }
   });
   paint();
+  };
+
+  var list = function (root) { return Array.prototype.slice.call(root.querySelectorAll('.gclues > li')); };
+  var many = document.querySelectorAll('.puzzle');
+  if (!many.length) setUp(document.getElementById('play'), list(document), 'grid.1');
+  Array.prototype.forEach.call(many, function (s) { setUp(s.querySelector('.play'), list(s), s.getAttribute('data-grid')); });
 })();

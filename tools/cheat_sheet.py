@@ -159,7 +159,7 @@ def sheet_html(size):
             f'<h2>The routine</h2><div class="r">{routine}</div><h2>Nine kinds of clue</h2>'
             f"<table><tr><th>Trick</th><th>What to do</th><th>Example (definition underlined)</th></tr>{rows}</table>"
             f'<h2>Abbreviations setters love</h2><div class="a">{abbr}</div>'
-            '<p class="ft">Free lessons and a new clue every day: nalhamzy.github.io/cryptic · Cryptic Daily, by Ideal Intelligence</p></body></html>')
+            '<p class="ft">Free lessons and a new clue every day: cryptic.idealailabs.com · Cryptic Daily, by Ideal Intelligence</p></body></html>')
 
 
 def _fingerprint():

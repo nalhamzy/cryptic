@@ -176,7 +176,7 @@ TITLE = "Cryptic Clue of the Day: Free Daily Cryptic Crossword Clue"
 DESC = ("Play today's cryptic crossword clue free, with hints and a worked answer. "
         "Then solve a small 5×5 cryptic crossword on the page. New clue at midnight.")
 assert len(TITLE) <= 60 and len(DESC) <= 155
-BASE = "https://nalhamzy.github.io/cryptic/"
+BASE = "https://cryptic.idealailabs.com/"
 doc = f"""<!doctype html>
 <html lang="en-GB">
 <head>

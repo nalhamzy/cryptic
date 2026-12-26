@@ -184,7 +184,7 @@ def sheet_html(size):
             return "".join(f"<p><b>{s[0]}</b>&nbsp; {e(''.join(c[2]))} (5)</p>" for s, c in zip(SLOTS, puz) if s[1] == way)
         blocks.append(f'<section class="pz"><h2>Puzzle {n}</h2><div class="wrap">{grid}<div class="cl"><h3>Across</h3>{lines("across")}'
                       f'<h3 class="dn">Down</h3>{lines("down")}</div></div></section>')
-    foot = '<p class="ft">Play these online with hints, free: nalhamzy.github.io/cryptic · Cryptic Daily, by Ideal Intelligence</p>'
+    foot = '<p class="ft">Play these online with hints, free: cryptic.idealailabs.com · Cryptic Daily, by Ideal Intelligence</p>'
     head = ("<h1>Six easy cryptic crosswords</h1><p class=\"intro\">Every answer has five letters. Each clue has a definition at the start "
             "or the end. The rest is wordplay that leads to the same answer. Answers and explanations are on the last pages.</p>")
     pages = [f'<div class="pg">{head if i == 0 else ""}{blocks[i]}{blocks[i + 1]}{foot}</div>' for i in (0, 2, 4)]

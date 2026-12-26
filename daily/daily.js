@@ -5,7 +5,7 @@
   var me = document.currentScript;
   var host = document.getElementById('today');
   if (!host || !me) return;
-  var SITE = 'https://nalhamzy.github.io/cryptic/daily/';
+  var SITE = 'https://cryptic.idealailabs.com/daily/';
   var css = [
     '.dq{margin:16px 0;background:var(--dq-card,#FFFDF8);color:var(--dq-ink,#181710);border:1px solid var(--dq-line,#e3dccd);border-left:4px solid #942A3C;border-radius:14px;padding:16px 18px;text-align:left}',
     '@media (prefers-color-scheme:dark){.dq{--dq-card:#1a1d24;--dq-ink:#F2F1EC;--dq-line:#2c303a;--dq-mute:#a9a69c;--dq-hl:#5a4a1c;--dq-ok:#7fd1a4;--dq-acc:#e07a8c}}',

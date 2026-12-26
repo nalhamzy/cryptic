@@ -38,7 +38,7 @@ gtag("config","G-LGG5NC67BR",{allow_google_signals:false,allow_ad_personalizatio
 ROOT = Path(__file__).resolve().parent.parent
 DB = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(
     r"C:/Users/PC/Documents/GitHub/IdealIntelligenceMobileApps/apps/cryptic/assets/content/cryptic.db")
-BASE = "https://nalhamzy.github.io/cryptic/"
+BASE = "https://cryptic.idealailabs.com/"
 IOS = "https://apps.apple.com/app/id6832075752"
 PLAY = "https://play.google.com/store/apps/details?id=com.idealai.cryptic"
 FREE_ABBR = 80

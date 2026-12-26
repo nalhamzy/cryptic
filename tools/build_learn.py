@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # works under python -I too
 from app_bar import bar as app_bar  # noqa: E402  the top 'get the app' bar
 import easy_grids  # noqa: E402  the six printable beginner puzzles
+import cheat_sheet  # noqa: E402  the nine-tricks section and one-page PDF on learn/
 
 # Google Analytics 4 (studio property, ID G-LGG5NC67BR): goes once in every page <head>.
 GA_TAG = """<!-- Google Analytics 4: property "Ideal Intelligence web sites", stream "All studio web sites", ID G-LGG5NC67BR.
@@ -45,8 +46,8 @@ FREE_IND = 12
 
 PAGES = {  # lesson id -> (slug, title, description)
     "l01": ("", "How to Solve Cryptic Crosswords: A Beginner's Guide",
-            "Learn how cryptic crossword clues work: the definition, the wordplay and the surface. "
-            "Free lessons with clues you can try, and the signpost words to look for."),
+            "How to solve cryptic crosswords, step by step: nine kinds of clue with examples, "
+            "clues to try with hints, and a free one-page PDF cheat sheet."),
     "l02": ("anagrams/", "Anagram Clues in Cryptic Crosswords, with Practice",
             "How anagram clues work, the signpost words that mean 'mix these letters', "
             "worked examples and practice clues with step-by-step hints."),
@@ -160,7 +161,8 @@ def course_nav(current):
     return '<nav class="course" aria-label="Lessons"><ol>' + "".join(items) + "</ol></nav>"
 
 
-GUIDE_LINKS = [("learn/easy-cryptic-crosswords/", "Six easy cryptic crosswords to play or print, with answers explained"),
+GUIDE_LINKS = [("learn/#cheat-sheet", "Cryptic crossword cheat sheet: nine kinds of clue on one page (PDF)"),
+               ("learn/easy-cryptic-crosswords/", "Six easy cryptic crosswords to play or print, with answers explained"),
                ("learn/glossary/", "Glossary of cryptic crossword terms"),
                ("learn/find-the-definition/", "How to find the definition in a cryptic clue"),
                ("learn/mini-cryptic-crossword/", "How to solve a 5×5 mini cryptic crossword"),
@@ -255,6 +257,8 @@ for lid, (slug, title, desc) in PAGES.items():
         parts.append('<p>Want more of this trick? Puzzle Rung, our sister site, has a '
                      '<a href="https://puzzle-rung.onrender.com/guides/hidden-word-clues/">guide to hidden word clues</a> '
                      'with more examples to try.</p>')
+    if lid == "l01":
+        parts.append("<!--cheat-sheet-->")  # filled in below, once the free signpost words are known
     parts.append(app_card(campaign))
     if lid == "l01":
         parts.append("<h2>The kinds of clue</h2><p>Most clues use one of a handful of tricks. "
@@ -336,6 +340,20 @@ def sign(trick, *words):
     for w in words:
         assert w in FREE_SIGNS[trick], (trick, w)
     return ", ".join(f"<em>{esc(w)}</em>" for w in words)
+
+
+# The cheat sheet on the main guide (2026-12-26).
+cheat_sheet.check({c.lower() for (c,) in con.execute("select clue from clues")},
+                  {(w.lower(), x) for w, x in re.findall(r"<tr[^>]*><td>([^<]*)</td><td>([^<]*)</td>",
+                                                         (ROOT / "learn/abbreviations/index.html").read_text(encoding="utf-8"))}, sign)
+assert cheat_sheet.pdfs_are_current(), "run: python tools/cheat_sheet.py"
+_guide = ROOT / "learn/index.html"
+_g = _guide.read_text(encoding="utf-8")
+assert _g.count("<!--cheat-sheet-->") == 1
+_ld = {"@context": "https://schema.org", "@graph": [cheat_sheet.faq_ld()]}
+_guide.write_text(_g.replace("<!--cheat-sheet-->", cheat_sheet.section().replace("{up}", "../"))
+                  .replace("<!-- Google Analytics 4:", '<script type="application/ld+json">' + json.dumps(_ld, ensure_ascii=False)
+                           + "</script>\n<!-- Google Analytics 4:", 1), encoding="utf-8")
 
 
 def clue_row(cid):
@@ -1191,7 +1209,7 @@ ec_ld = {"@context": "https://schema.org", "@graph": [article(ec_path, ec_title,
 built.append(page(ec_path, ec_title, ec_desc, ec_body, "easy-cryptic-crosswords", ec_ld, "daily/grid.js"))
 
 # Last real change of the hand-written home page and the clue page (build_daily.py rebuilds it).
-LASTMOD = {"": "2026-12-23", "daily/": "2026-12-23", "learn/mini-cryptic-crossword/": "2026-12-23",
+LASTMOD = {"learn/": "2026-12-26", "": "2026-12-23", "daily/": "2026-12-23", "learn/mini-cryptic-crossword/": "2026-12-23",
            ec_path: "2026-12-23"}
 
 

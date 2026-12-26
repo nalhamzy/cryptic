@@ -112,3 +112,4 @@ table.ana td.m{font:600 16px ui-monospace,Consolas,monospace;letter-spacing:.06e
 .gclues .small{margin:0}
 table.tricks td:nth-child(2){white-space:nowrap}
 @media (max-width:480px){table.tricks th,table.tricks td{padding:6px 6px}}
+.gloss .eg{font:18px/1.4 Georgia,serif}
